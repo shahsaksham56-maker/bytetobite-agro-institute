@@ -1039,6 +1039,33 @@ async def list_meal_plans(institute: Optional[str] = None, date: Optional[str] =
     return out
 
 
+@app.get("/api/institutional/meal-plans/variance")
+async def plan_variance(institute: str, days: int = 7):
+    iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", institute)
+    if not iid:
+        return []
+    rows = await fetch("""
+        SELECT p.id, p.plan_date, p.meal_slot, p.predicted_demand, p.status,
+               COALESCE((SELECT served_count FROM plate_tallies
+                         WHERE prep_id IN (SELECT id::text FROM meal_preps WHERE plan_id=p.id::text)
+                         ORDER BY created_at DESC LIMIT 1),0) AS served
+        FROM meal_plans p WHERE p.institute_id=$1
+        ORDER BY p.plan_date DESC LIMIT $2
+    """, iid, days * 4)
+    out = []
+    for r in rows:
+        s = serialize_row(r)
+        planned = s.get("predicted_demand") or 0
+        served = s.get("served") or 0
+        waste = round(max(0, (planned - served) / planned * 100)) if planned and served else None
+        out.append({
+            "id": s["id"], "date": str(s.get("plan_date") or ""),
+            "meal_slot": s.get("meal_slot"), "planned": planned,
+            "served": served, "waste_pct": waste, "status": s.get("status"),
+        })
+    return out
+
+
 @app.get("/api/institutional/meal-plans/{pid}")
 async def get_meal_plan(pid: str):
     row = await fetchrow("SELECT * FROM meal_plans WHERE id::text=$1", pid)
@@ -1080,32 +1107,6 @@ async def publish_meal_plan(pid: str):
     row = await fetchrow("SELECT * FROM meal_plans WHERE id::text=$1", pid)
     return _plan_to_wire(row)
 
-
-@app.get("/api/institutional/meal-plans/variance")
-async def plan_variance(institute: str, days: int = 7):
-    iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", institute)
-    if not iid:
-        return []
-    rows = await fetch("""
-        SELECT p.id, p.plan_date, p.meal_slot, p.predicted_demand, p.status,
-               COALESCE((SELECT served_count FROM plate_tallies
-                         WHERE prep_id IN (SELECT id::text FROM meal_preps WHERE plan_id=p.id::text)
-                         ORDER BY created_at DESC LIMIT 1),0) AS served
-        FROM meal_plans p WHERE p.institute_id=$1
-        ORDER BY p.plan_date DESC LIMIT $2
-    """, iid, days * 4)
-    out = []
-    for r in rows:
-        s = serialize_row(r)
-        planned = s.get("predicted_demand") or 0
-        served = s.get("served") or 0
-        waste = round(max(0, (planned - served) / planned * 100)) if planned and served else None
-        out.append({
-            "id": s["id"], "date": str(s.get("plan_date") or ""),
-            "meal_slot": s.get("meal_slot"), "planned": planned,
-            "served": served, "waste_pct": waste, "status": s.get("status"),
-        })
-    return out
 
 
 # ═════════════════════════════════════════════
