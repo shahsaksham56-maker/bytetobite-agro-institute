@@ -70,24 +70,28 @@
 
     // Weight: "Net Weight 1250 kg", "तौल: 1250", "1250.50 kg"
     function pickWeight(text) {
+        const t = text.replace(/(\d),(?=\d{2,3}(?!\d))/g, '$1');  // 1,250 -> 1250 and 1,00,000 -> 100000
+        const NUM = '(\\d{1,6}(?:\\.\\d{1,2})?)';
+        const UNIT = '(qtl|quintals?|\u0915\u094d\u0935\u093f\u0902\u091f\u0932'
+            + '|kgs?|\u0915\u093f\u0932\u094b|\u0915\u093f\\.?\u0917\u094d\u0930\u093e\\.?)';
         const patterns = [
-            /(?:net\s*weight|weight|तौल|वजन|कुल\s*वजन)[^\d]{0,12}(\d{2,6}(?:[.,]\d{1,2})?)/i,
-            /(\d{2,6}(?:[.,]\d{1,2})?)\s*(?:kg|kgs|कि\.?ग्रा\.?|किलो)/i,
-            /(\d{2,6}(?:[.,]\d{1,2})?)\s*(?:qtl|quintal|क्विंटल)/i,
+            new RegExp('(?:net\\s*(?:weight|wt)[^\\d\\n]{0,12}'
+                + '|\\bnet\\b\\s*[:=\\-]?\\s*'
+                + '|\u0936\u0941\u0926\u094d\u0927\\s*(?:\u0935\u091c\u0928|\u0924\u094c\u0932)[^\\d\\n]{0,12})'
+                + NUM + '\\s*' + UNIT + '?', 'i'),
+            new RegExp('(?<!(?:gross|tare)\\s*)(?:weight|wt\\b'
+                + '|\u0924\u094c\u0932|\u0935\u091c\u0928)'
+                + '[^\\d\\n]{0,12}' + NUM + '\\s*' + UNIT + '?', 'i'),
+            new RegExp(NUM + '\\s*' + UNIT, 'i'),
         ];
         for (const p of patterns) {
-            const m = text.match(p);
-            if (m) {
-                let v = parseFloat(m[1].replace(',', '.'));
-                if (/qtl|quintal|क्विंटल/i.test(m[0])) v *= 100;
-                if (v >= 1 && v <= 100000) return Math.round(v);
-            }
+            const m = t.match(p);
+            if (!m) continue;
+            let v = parseFloat(m[1]);
+            if (/qtl|quintal|\u0915\u094d\u0935\u093f\u0902\u091f\u0932/i.test(m[2] || '')) v *= 100;
+            if (v >= 1 && v <= 100000) return Math.round(v);
         }
-        // Fallback: largest plausible number
-        const nums = (text.match(/\d{2,6}(?:[.,]\d{1,2})?/g) || [])
-            .map((s) => parseFloat(s.replace(',', '.')))
-            .filter((n) => n >= 50 && n <= 50000);
-        return nums.length ? Math.round(Math.max(...nums)) : null;
+        return null;  // never guess from slip numbers, phone numbers or rates
     }
 
     // Date: dd/mm/yyyy, yyyy-mm-dd, dd.mm.yy
