@@ -1,12 +1,16 @@
 """Pydantic schemas for every request body across agro + institutional."""
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(coerce_numbers_to_str=True)
 
 
 # ═════════════════════════════════════════════
 # AGRO — LISTINGS
 # ═════════════════════════════════════════════
-class ListingIn(BaseModel):
+class ListingIn(ApiModel):
     id: Optional[str] = None
     lot_code: Optional[str] = None
     category: str
@@ -53,7 +57,7 @@ class ListingIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — BUYERS
 # ═════════════════════════════════════════════
-class BuyerIn(BaseModel):
+class BuyerIn(ApiModel):
     id: Optional[str] = None
     role: Optional[str] = "industry"
     name: str
@@ -76,7 +80,7 @@ class BuyerIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — PROFILES
 # ═════════════════════════════════════════════
-class ProfileIn(BaseModel):
+class ProfileIn(ApiModel):
     role: str
     name: Optional[str] = None
     display_name: Optional[str] = None
@@ -91,7 +95,7 @@ class ProfileIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — ESCROW
 # ═════════════════════════════════════════════
-class EscrowIn(BaseModel):
+class EscrowIn(ApiModel):
     listing_code: Optional[str] = None
     listingId: Optional[str] = None
     listing_id: Optional[str] = None
@@ -105,7 +109,7 @@ class EscrowIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — BARTER
 # ═════════════════════════════════════════════
-class BarterIn(BaseModel):
+class BarterIn(ApiModel):
     id: Optional[str] = None
     offeringCategory: Optional[str] = None
     offering_category: Optional[str] = None
@@ -122,7 +126,7 @@ class BarterIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — PRODUCTS
 # ═════════════════════════════════════════════
-class ProductIn(BaseModel):
+class ProductIn(ApiModel):
     id: Optional[str] = None
     title: str
     description: Optional[str] = None
@@ -160,7 +164,7 @@ class ProductIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — STORE USERS
 # ═════════════════════════════════════════════
-class StoreUserIn(BaseModel):
+class StoreUserIn(ApiModel):
     id: Optional[str] = None
     role: str
     name: str
@@ -175,7 +179,7 @@ class StoreUserIn(BaseModel):
 # ═════════════════════════════════════════════
 # AGRO — STORE ORDERS
 # ═════════════════════════════════════════════
-class StoreOrderIn(BaseModel):
+class StoreOrderIn(ApiModel):
     id: Optional[str] = None
     order_code: Optional[str] = None
     product_id: Optional[str] = None
@@ -202,7 +206,7 @@ class StoreOrderIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — INSTITUTES
 # ═════════════════════════════════════════════
-class InstituteIn(BaseModel):
+class InstituteIn(ApiModel):
     id: Optional[str] = None
     code: Optional[str] = None
     name: str
@@ -228,7 +232,7 @@ class InstituteIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — SESSIONS
 # ═════════════════════════════════════════════
-class SessionIn(BaseModel):
+class SessionIn(ApiModel):
     institute_id: str
     code: Optional[str] = None
     name: Optional[str] = None
@@ -238,7 +242,7 @@ class SessionIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — NGOS
 # ═════════════════════════════════════════════
-class NGOIn(BaseModel):
+class NGOIn(ApiModel):
     id: Optional[str] = None
     name: str
     contact: Optional[str] = None
@@ -256,7 +260,7 @@ class NGOIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — MEAL PLANS
 # ═════════════════════════════════════════════
-class MealPlanIn(BaseModel):
+class MealPlanIn(ApiModel):
     id: Optional[str] = None
     institute_id: str
     date: Optional[str] = None
@@ -281,7 +285,7 @@ class MealPlanIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — MEAL PREPS
 # ═════════════════════════════════════════════
-class MealPrepIn(BaseModel):
+class MealPrepIn(ApiModel):
     id: Optional[str] = None
     institute_id: str
     plan_id: Optional[str] = None
@@ -296,7 +300,7 @@ class MealPrepIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — TALLIES
 # ═════════════════════════════════════════════
-class TallyIn(BaseModel):
+class TallyIn(ApiModel):
     id: Optional[str] = None
     prep_id: str
     institute_id: str
@@ -306,7 +310,7 @@ class TallyIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — THERMAL
 # ═════════════════════════════════════════════
-class ThermalIn(BaseModel):
+class ThermalIn(ApiModel):
     prep_id: str
     institute_id: Optional[str] = None
     temp_c: Optional[float] = None
@@ -320,7 +324,7 @@ class ThermalIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — DISPATCHES
 # ═════════════════════════════════════════════
-class DispatchIn(BaseModel):
+class DispatchIn(ApiModel):
     institute_id: str
     prep_id: Optional[str] = None
     plan_id: Optional[str] = None
@@ -341,7 +345,7 @@ class DispatchIn(BaseModel):
 # ═════════════════════════════════════════════
 # INSTITUTIONAL — ESG
 # ═════════════════════════════════════════════
-class ESGIn(BaseModel):
+class ESGIn(ApiModel):
     institute_id: str
     dispatch_id: Optional[str] = None
     plan_id: Optional[str] = None
@@ -357,14 +361,14 @@ class ESGIn(BaseModel):
 # ═════════════════════════════════════════════
 # PAYMENTS
 # ═════════════════════════════════════════════
-class PaymentOrderIn(BaseModel):
+class PaymentOrderIn(ApiModel):
     amount: float
     currency: Optional[str] = "INR"
     receipt: Optional[str] = None
     notes: Optional[dict] = None
 
 
-class PaymentVerifyIn(BaseModel):
+class PaymentVerifyIn(ApiModel):
     razorpay_order_id: str
     razorpay_payment_id: str
     razorpay_signature: str
