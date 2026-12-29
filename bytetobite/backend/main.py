@@ -545,17 +545,36 @@ async def save_product(payload: ProductIn):
     data = payload.model_dump()
     pid = data.get("id")
     title = data["title"]
-    stock = data.get("stock_quantity") or data.get("stockQuantity") or 0
-    img = data.get("image_url") or data.get("image") or ""
-    carbon = data.get("carbon_saved_kgco2e") or data.get("carbonSavedKgCO2e") or 0
-    biomass = data.get("raw_biomass_used_kg") or data.get("rawBiomassUsedKg") or 0
-    seller_name = data.get("seller_name") or data.get("sellerName")
+    stock = data.get("stock_quantity")
+    if stock is None:
+        stock = data.get("stockQuantity")
+    img = data.get("image_url")
+    if img is None:
+        img = data.get("image")
+    carbon = data.get("carbon_saved_kgco2e")
+    if carbon is None:
+        carbon = data.get("carbonSavedKgCO2e")
+    biomass = data.get("raw_biomass_used_kg")
+    if biomass is None:
+        biomass = data.get("rawBiomassUsedKg")
+    seller_name = data.get("seller_name")
+    if seller_name is None:
+        seller_name = data.get("sellerName")
+    origin_lat = data.get("originLat") if data.get("originLat") is not None else 30.1453
+    origin_lng = data.get("originLng") if data.get("originLng") is not None else 74.1994
+    artisan_lat = data.get("artisanLat") if data.get("artisanLat") is not None else 30.9010
+    artisan_lng = data.get("artisanLng") if data.get("artisanLng") is not None else 75.8573
 
     if pid:
         await execute("""
-            UPDATE products SET title=$2, description=$3, category=$4, price=$5, mrp=$6,
-                stock_quantity=$7, image_url=$8, carbon_saved_kgco2e=$9, raw_biomass_used_kg=$10,
-                seller_name=$11, updated_at=NOW()
+            UPDATE products SET title=$2, description=COALESCE($3, description),
+                category=$4, price=$5, mrp=COALESCE($6, mrp),
+                stock_quantity=COALESCE($7, stock_quantity),
+                image_url=COALESCE($8, image_url),
+                carbon_saved_kgco2e=COALESCE($9, carbon_saved_kgco2e),
+                raw_biomass_used_kg=COALESCE($10, raw_biomass_used_kg),
+                seller_name=COALESCE($11, seller_name),
+                updated_at=NOW()
             WHERE id::text=$1
         """, pid, title, data.get("description"), data["category"], data["price"],
             data.get("mrp"), stock, img, carbon, biomass, seller_name)
@@ -565,17 +584,24 @@ async def save_product(payload: ProductIn):
             INSERT INTO products (product_code, title, description, category, price, mrp,
                 stock_quantity, image_url, carbon_saved_kgco2e, raw_biomass_used_kg,
                 seller_name, source_mandi, origin_location, artisan_location,
-                artisan_name, seller_verified)
+                artisan_name, seller_verified, bestseller, rating, reviews,
+                raw_waste_listing_code)
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
-                ST_GeogFromText($13),ST_GeogFromText($14),$15,$16)
+                ST_GeogFromText($13),ST_GeogFromText($14),$15,$16,$17,$18,$19,$20)
             RETURNING id
         """, _gen_id("PRD"), title, data.get("description"), data["category"],
-            data["price"], data.get("mrp"), stock, img, carbon, biomass,
+            data["price"], data.get("mrp"), 0 if stock is None else stock,
+            "" if img is None else img, 0 if carbon is None else carbon,
+            0 if biomass is None else biomass,
             seller_name, data.get("source_mandi") or data.get("sourceFarmerOrMandi"),
-            _geog_point(data.get("originLat") or 30.1453, data.get("originLng") or 74.1994),
-            _geog_point(data.get("artisanLat") or 30.9010, data.get("artisanLng") or 75.8573),
+            _geog_point(origin_lat, origin_lng),
+            _geog_point(artisan_lat, artisan_lng),
             data.get("artisanName"),
-            data.get("seller_verified") if data.get("seller_verified") is not None else data.get("sellerVerified"))
+            data.get("seller_verified") if data.get("seller_verified") is not None else data.get("sellerVerified"),
+            bool(data.get("bestseller")),
+            data.get("rating") if data.get("rating") is not None else 0,
+            data.get("reviews") if data.get("reviews") is not None else 0,
+            data.get("rawWasteListingId"))
     await agro_hub.emit("products-changed")
     row = await fetchrow("SELECT * FROM products WHERE id::text=$1", str(row_id))
     return _product_to_wire(row)
