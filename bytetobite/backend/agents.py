@@ -73,7 +73,10 @@ def forecast_agent(
     base = 1000
     if historical_plans:
         base = int(
-            sum(p.get("predicted_demand") or 0 for p in historical_plans)
+            sum(
+                (p.get("predicted_demand") or 0) / (MEAL_BASE.get(p.get("meal_slot"), 1.0) or 1.0)
+                for p in historical_plans
+            )
             / len(historical_plans)
         )
 

@@ -124,7 +124,8 @@
                 const plans = await api.getMealPlans(institute_id);
                 historical = plans.filter(p => p.status === 'COMPLETED' && p.predicted_demand);
             } catch { }
-            const base = historical.length ? Math.round(historical.reduce((s, p) => s + (p.predicted_demand || 0), 0) / historical.length) : 1000;
+            const base = historical.length ? Math.round(historical.reduce((s, p) =>
+                s + (p.predicted_demand || 0) / (MEAL_BASE[p.meal_slot] ?? 1), 0) / historical.length) : 1000;
             const d = new Date(plan_date + 'T00:00:00');
             const dow = isNaN(d.getDay()) ? 1 : (d.getDay() === 0 ? 6 : d.getDay() - 1);
             const dayFactor = DAY_WEIGHTS[dow] ?? 0;
