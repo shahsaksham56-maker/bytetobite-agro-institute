@@ -203,6 +203,51 @@ async def health():
 # ═════════════════════════════════════════════
 # AGRO — LISTINGS
 # ═════════════════════════════════════════════
+LISTING_COLS = {
+    "category": "category", "mass_kg": "mass_kg", "massKg": "mass_kg",
+    "moisture_pct": "moisture_pct", "moisture": "moisture_pct",
+    "rate_per_kg": "rate_per_kg", "rate": "rate_per_kg",
+    "origin_label": "origin_label", "origin": "origin_label", "status": "status",
+    "transporter": "transporter", "tripStatus": "trip_status",
+    "transport_mode": "transport_mode", "transportMode": "transport_mode",
+    "vehicleNo": "vehicle_no", "driverInfo": "driver_info",
+    "payment_method": "payment_method", "paymentMethod": "payment_method",
+    "pickupDate": "pickup_date", "temp_qc_required": "temp_qc_required",
+    "tempQC": "temp_qc_required", "openForBarter": "open_for_barter",
+    "wantedCategory": "wanted_category", "wantedMassKg": "wanted_mass_kg",
+    "divertReason": "divert_reason", "digesterTank": "digester_tank",
+}
+NOT_NULL_COLS = {"category", "mass_kg", "rate_per_kg", "status"}
+
+
+async def _update_listing(lot_code: str, sent: dict):
+    """Change only the fields the client actually sent."""
+    cols = {}
+    for key, col in LISTING_COLS.items():
+        if key not in sent:
+            continue
+        val = sent[key]
+        if col == "pickup_date":
+            val = _date(val)
+        if val is None and col in NOT_NULL_COLS:
+            continue
+        cols[col] = val
+    args, sets = [lot_code], ["updated_at=NOW()"]
+    for col, val in cols.items():
+        args.append(val)
+        sets.append(f"{col}=${len(args)}")
+    lat, lng = sent.get("lat"), sent.get("lng")
+    if lat is not None and lng is not None:
+        args.append(_geog_point(lat, lng))
+        sets.append(f"location=ST_GeogFromText(${len(args)})")
+    if cols.get("status") in ("ESCROW LOCKED", "MATCHED"):
+        sets.append("matched_at=COALESCE(matched_at, NOW())")
+    if sent.get("digestionStartedAt"):
+        args.append(float(sent["digestionStartedAt"]))
+        sets.append(f"digestion_started_at=TO_TIMESTAMP(${len(args)}/1000.0)")
+    await execute(f"UPDATE listings SET {', '.join(sets)} WHERE lot_code=$1", *args)
+
+
 @app.post("/api/listings")
 async def create_listing(payload: ListingIn):
     data = payload.model_dump()
@@ -218,31 +263,7 @@ async def create_listing(payload: ListingIn):
 
     existing = await fetchrow("SELECT id FROM listings WHERE lot_code = $1", lot_code)
     if existing:
-        await execute(
-            """UPDATE listings SET
-                category=$2, mass_kg=$3, moisture_pct=$4, rate_per_kg=$5,
-                location=ST_GeogFromText($6), origin_label=$7, status=$8,
-                matched_at=CASE WHEN $8 IN ('ESCROW LOCKED','MATCHED') THEN NOW() ELSE matched_at END,
-                transporter=$9, trip_status=$10, transport_mode=$11, vehicle_no=$12,
-                driver_info=$13, payment_method=$14, pickup_date=$15, temp_qc_required=$16,
-                open_for_barter=$17, wanted_category=$18, wanted_mass_kg=$19,
-                divert_reason=$20, digester_tank=$21,
-                digestion_started_at=TO_TIMESTAMP($22/1000.0),
-                updated_at=NOW()
-            WHERE lot_code=$1""",
-            lot_code, cat, mass, moisture, rate, _geog_point(lat, lng), origin, status,
-            data.get("transporter"), data.get("tripStatus"),
-            data.get("transport_mode") or data.get("transportMode"),
-            data.get("vehicleNo"), data.get("driverInfo"),
-            data.get("payment_method") or data.get("paymentMethod"),
-            _date(data.get("pickupDate")),
-            bool(data.get("temp_qc_required") or data.get("tempQC")),
-            bool(data.get("openForBarter")),
-            data.get("wantedCategory"), data.get("wantedMassKg"),
-            data.get("divertReason"),
-            data.get("digesterTank"),
-            data.get("digestionStartedAt") or _now_ms(),
-        )
+        await _update_listing(lot_code, payload.model_dump(exclude_unset=True))
     else:
         await execute(
             """INSERT INTO listings
@@ -255,7 +276,7 @@ async def create_listing(payload: ListingIn):
                VALUES ($1,$2,$3,$4,$5,$6,$7,ST_GeogFromText($8),$9,$10,$11,$12,$13,
                        CASE WHEN $13 IN ('ESCROW LOCKED','MATCHED') THEN NOW() END,
                        $14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,
-                       TO_TIMESTAMP($27/1000.0))""",
+                       TO_TIMESTAMP($27::float8/1000.0))""",
             lot_code, cat, data.get("other_text"), data.get("sub_type"),
             mass, moisture, rate, _geog_point(lat, lng), origin,
             data.get("photo_url"), data.get("ocr_raw_text"), data.get("ocr_confidence"),
@@ -270,7 +291,7 @@ async def create_listing(payload: ListingIn):
             data.get("wantedCategory"), data.get("wantedMassKg"),
             data.get("divertReason"),
             data.get("digesterTank"),
-            data.get("digestionStartedAt") or _now_ms(),
+            float(data["digestionStartedAt"]) if data.get("digestionStartedAt") is not None else None,
         )
 
     row = await fetchrow("""
