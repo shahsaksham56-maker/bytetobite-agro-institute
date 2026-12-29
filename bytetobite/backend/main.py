@@ -444,26 +444,38 @@ async def list_buyers(role: Optional[str] = None):
 async def save_profile(payload: ProfileIn):
     data = payload.model_dump()
     name = data.get("display_name") or data.get("name") or "User"
-    lat = data.get("lat") or (data.get("location") or {}).get("lat") or 28.6139
-    lng = data.get("lng") or (data.get("location") or {}).get("lng") or 77.2090
+    mobile = data.get("mobile") or ""
+    lat = data.get("lat") if data.get("lat") is not None else (data.get("location") or {}).get("lat")
+    if lat is None:
+        lat = 28.6139
+    lng = data.get("lng") if data.get("lng") is not None else (data.get("location") or {}).get("lng")
+    if lng is None:
+        lng = 77.2090
     meta = {k: v for k, v in data.items() if k not in
             ("role", "name", "display_name", "mobile", "email", "lat", "lng", "location", "pincode")}
 
-    await execute("""
-        INSERT INTO profiles (role, display_name, mobile, email, pincode, location, meta)
-        VALUES ($1,$2,$3,$4,$5,ST_GeogFromText($6),$7::jsonb)
-    """, data["role"], name, data.get("mobile") or "",
-        data.get("email"), data.get("pincode"), _geog_point(lat, lng), json.dumps(meta))
-
-    await execute("""
-        UPDATE profiles SET display_name=$2, mobile=$3, email=$4, pincode=$5,
-            location=ST_GeogFromText($6), meta=$7::jsonb, updated_at=NOW()
-        WHERE id = (SELECT id FROM profiles WHERE role=$1 ORDER BY updated_at DESC LIMIT 1)
-    """, data["role"], name, data.get("mobile") or "",
-        data.get("email"), data.get("pincode"), _geog_point(lat, lng), json.dumps(meta))
+    existing_id = await fetchval(
+        "SELECT id FROM profiles WHERE role=$1 AND mobile=$2 ORDER BY updated_at DESC LIMIT 1",
+        data["role"], mobile,
+    )
+    if existing_id:
+        await execute("""
+            UPDATE profiles SET display_name=$2, email=$3, pincode=$4,
+                location=ST_GeogFromText($5), meta=$6::jsonb, updated_at=NOW()
+            WHERE id=$1
+        """, existing_id, name, data.get("email"), data.get("pincode"),
+            _geog_point(lat, lng), json.dumps(meta))
+        row_id = existing_id
+    else:
+        row_id = await fetchval("""
+            INSERT INTO profiles (role, display_name, mobile, email, pincode, location, meta)
+            VALUES ($1,$2,$3,$4,$5,ST_GeogFromText($6),$7::jsonb)
+            RETURNING id
+        """, data["role"], name, mobile,
+            data.get("email"), data.get("pincode"), _geog_point(lat, lng), json.dumps(meta))
 
     await agro_hub.emit("profiles-changed")
-    row = await fetchrow("SELECT * FROM profiles WHERE role=$1 ORDER BY updated_at DESC LIMIT 1", data["role"])
+    row = await fetchrow("SELECT * FROM profiles WHERE id=$1", row_id)
     return serialize_row(row)
 
 
