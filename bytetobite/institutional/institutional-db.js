@@ -140,8 +140,27 @@
             return { suggested_headcount: suggested, base_headcount: base, confidence, factors };
         },
         async wasteRisk(institute_id, plan_date, meal_slot, planned, menu) {
-            const perishAvg = menu?.length ? menu.reduce((s, m) => s + (m.perishability ?? 0.4), 0) / menu.length : 0.4;
-            return Math.round(clamp(perishAvg * 60 + 20, 0, 100));
+            let plans = [];
+            try {
+                plans = (await api.getMealPlans(institute_id)) || [];
+            } catch { }
+            const withPrep = plans.filter(p => p.prepared_count);
+            const prepAvg = withPrep.length
+                ? withPrep.reduce((s, p) => s + (p.prepared_count || 0), 0) / withPrep.length
+                : (planned || 0);
+            const delta = Math.abs((planned || 0) - prepAvg) / Math.max(1, prepAvg);
+            const perishAvg = menu?.length
+                ? menu.reduce((s, m) => s + (m.perishability ?? 0.4), 0) / menu.length
+                : 0.4;
+            const historic = plans
+                .filter(p => p.variance_pct != null)
+                .slice(0, 7)
+                .map(p => Math.max(0, p.variance_pct || 0));
+            const wasteRate = historic.length
+                ? (historic.reduce((s, v) => s + v, 0) / historic.length / 100)
+                : 0.12;
+            const score = clamp(delta * 45 + perishAvg * 35 + wasteRate * 100 * 0.20, 0, 100);
+            return Math.round(score);
         },
         suggestMenu(inventory, count = 4) {
             const inv = new Map((inventory || []).map(i => [(i.name || '').toLowerCase(), i]));
