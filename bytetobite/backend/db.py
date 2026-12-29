@@ -4,6 +4,7 @@ Every other backend file imports from here:
     from db import get_pool, close_pool, fetch, fetchrow, fetchval, execute, serialize_row
 """
 
+import json
 import os
 import urllib.parse
 from typing import Any, Optional
@@ -16,6 +17,15 @@ from decimal import Decimal
 # SHARED POOL
 # ─────────────────────────────────────────────
 _pool: Optional[asyncpg.Pool] = None
+
+
+async def _init_conn(conn):
+    for t in ("json", "jsonb"):
+        await conn.set_type_codec(
+            t, schema="pg_catalog",
+            encoder=lambda v: v if isinstance(v, str) else json.dumps(v),
+            decoder=json.loads,
+        )
 
 
 async def get_pool() -> asyncpg.Pool:
@@ -57,6 +67,7 @@ async def get_pool() -> asyncpg.Pool:
             "min_size": 2,
             "max_size": 10,
             "command_timeout": 30,
+            "init": _init_conn,
             "server_settings": {
                 "application_name": "bytetobite_api",
                 "jit": "off",
