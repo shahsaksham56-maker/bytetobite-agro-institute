@@ -950,22 +950,31 @@ async def create_meal_plan(payload: MealPlanIn):
         raise HTTPException(404, "Institute not found")
     pid = await fetchval("""
         INSERT INTO meal_plans (institute_id, plan_date, meal_slot, predicted_demand,
-            prepared_count, expected_waste_kg, waste_risk_score, variance_pct,
-            menu_items, weather_snapshot, agent_suggested, agent_headcount,
-            agent_factors, status, dispatch_ready, dispatch_ready_at, published_at)
+            prepared_count, expected_waste_kg, waste_risk_score, variance_pct, menu_items,
+            weather_snapshot, agent_suggested, agent_headcount, agent_factors, status,
+            dispatch_ready, dispatch_ready_at, published_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,$13::jsonb,$14,$15,
-            CASE WHEN $16::bigint IS NOT NULL THEN TO_TIMESTAMP($16/1000.0) END,
+            TO_TIMESTAMP($16::float8/1000.0),
             CASE WHEN $14='PUBLISHED' THEN NOW() END)
+        ON CONFLICT (institute_id, plan_date, meal_slot) DO UPDATE SET
+            predicted_demand=EXCLUDED.predicted_demand, prepared_count=EXCLUDED.prepared_count,
+            expected_waste_kg=EXCLUDED.expected_waste_kg, waste_risk_score=EXCLUDED.waste_risk_score,
+            variance_pct=EXCLUDED.variance_pct, menu_items=EXCLUDED.menu_items,
+            weather_snapshot=EXCLUDED.weather_snapshot, agent_suggested=EXCLUDED.agent_suggested,
+            agent_headcount=EXCLUDED.agent_headcount, agent_factors=EXCLUDED.agent_factors,
+            status=EXCLUDED.status, dispatch_ready=EXCLUDED.dispatch_ready,
+            dispatch_ready_at=COALESCE(EXCLUDED.dispatch_ready_at, meal_plans.dispatch_ready_at),
+            published_at=COALESCE(meal_plans.published_at, EXCLUDED.published_at)
         RETURNING id
     """, iid, _date(pd), data["meal_slot"], data.get("predicted_demand"),
         data.get("prepared_count"), data.get("expected_waste_kg"),
         data.get("waste_risk_score"), data.get("variance_pct"),
-        json.dumps(data.get("menu_items") or []),
-        json.dumps(data.get("weather_snapshot")) if data.get("weather_snapshot") else None,
+        data.get("menu_items") or [],
+        data.get("weather_snapshot"),
         data.get("agent_suggested", False), data.get("agent_headcount"),
-        json.dumps(data.get("agent_factors") or []),
+        data.get("agent_factors") or [],
         data.get("status", "DRAFT"), data.get("dispatch_ready", False),
-        int(data["dispatch_ready_at"]) if data.get("dispatch_ready_at") else None)
+        data.get("dispatch_ready_at"))
     await institutional_hub.emit("meal-plans-changed")
     row = await fetchrow("SELECT * FROM meal_plans WHERE id=$1", pid)
     return _plan_to_wire(row)
@@ -1066,6 +1075,9 @@ async def plan_variance(institute: str, days: int = 7):
 @app.post("/api/institutional/meal-preps")
 async def create_prep(payload: MealPrepIn):
     data = payload.model_dump()
+    existing_id = _int_or_none(data.get("id"))
+    if existing_id is not None and await fetchval("SELECT 1 FROM meal_preps WHERE id=$1", existing_id):
+        return await update_prep(str(existing_id), payload)
     pid = await fetchval("""
         INSERT INTO meal_preps (institute_id, plan_id, prepared_count,
             agent_suggested_count, agent_factors, variance_pct, notes, chef_verified_at)
@@ -1121,6 +1133,9 @@ async def list_preps(institute: Optional[str] = None, plan: Optional[str] = None
 @app.post("/api/institutional/plate-tallies")
 async def create_tally(payload: TallyIn):
     data = payload.model_dump()
+    existing_id = _int_or_none(data.get("id"))
+    if existing_id is not None and await fetchval("SELECT 1 FROM plate_tallies WHERE id=$1", existing_id):
+        return await update_tally(str(existing_id), payload)
     tid = await fetchval("""
         INSERT INTO plate_tallies (prep_id, institute_id, served_count)
         VALUES ($1,$2,$3) RETURNING id
