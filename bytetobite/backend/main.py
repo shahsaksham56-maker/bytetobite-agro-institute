@@ -3,12 +3,15 @@ Run:  uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 """
 import os
 import json
+import time
 import asyncpg
 from datetime import datetime, date
 from typing import Optional
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import get_pool, close_pool, fetch, fetchrow, fetchval, execute, serialize_row
@@ -62,7 +65,7 @@ else:
 # HELPERS
 # ─────────────────────────────────────────────
 def _now_ms() -> int:
-    return int(datetime.utcnow().timestamp() * 1000)
+    return int(time.time() * 1000)
 
 
 def _gen_id(prefix: str) -> str:
@@ -198,7 +201,7 @@ async def health():
         await fetchval("SELECT 1")
         return {"ok": True, "db": "up", "ts": _now_ms()}
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        return JSONResponse(status_code=503, content={"ok": False, "error": str(e)})
 
 
 # ═════════════════════════════════════════════
@@ -795,7 +798,7 @@ async def create_payment_order(payload: PaymentOrderIn):
         raise HTTPException(400, "Amount must be at least ₹1")
     receipt = payload.receipt or _gen_id("RCPT")
     try:
-        order = create_order(amount_paise, receipt, payload.notes)
+        order = await run_in_threadpool(create_order, amount_paise, receipt, payload.notes)
     except Exception as e:
         raise HTTPException(500, f"Razorpay error: {e}")
     return {"id": order["id"], "amount": order["amount"], "currency": order["currency"],
