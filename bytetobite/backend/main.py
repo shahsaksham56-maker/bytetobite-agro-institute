@@ -251,7 +251,7 @@ async def _update_listing(lot_code: str, sent: dict):
 @app.post("/api/listings")
 async def create_listing(payload: ListingIn):
     data = payload.model_dump()
-    lot_code = data.get("lot_code") or _gen_id("LOT")
+    lot_code = data.get("lot_code") or data.get("id") or _gen_id("LOT")
     cat = data["category"]
     mass = data.get("mass_kg") or data.get("massKg") or 0
     rate = data.get("rate_per_kg") or data.get("rate") or 0
