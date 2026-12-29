@@ -278,6 +278,10 @@
             handler: async function (response) {
                 try {
                     const verified = await verifyOnServer(response);
+                    if (!verified || !verified.ok) {
+                        if (session.onError) session.onError(new Error('Payment could not be verified'));
+                        return;
+                    }
                     const payment = {
                         id: response.razorpay_payment_id,
                         payment_id: response.razorpay_payment_id,
@@ -287,7 +291,7 @@
                         currency: session.currency || CURRENCY,
                         purpose: session.purpose,
                         metadata: session.metadata || {},
-                        status: verified && verified.ok ? 'captured' : 'pending_verification',
+                        status: 'captured',
                         mode: 'razorpay',
                         created_at: Date.now(),
                     };
@@ -335,7 +339,7 @@
                 // Try to load, and if it fails, fall back to demo
                 ensureRazorpayScript()
                     .then(() => renderRazorpay(session))
-                    .catch(() => renderDemoModal(session));
+                    .catch((err) => { if (session.onError) session.onError(err); });
             } else {
                 renderDemoModal(session);
             }
