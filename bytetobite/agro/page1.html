@@ -1165,6 +1165,7 @@
                     setLot((l) => ({
                         ...l,
                         massKg: result.weightKg || l.massKg,
+                        category: result.category || l.category,
                         ocrDate: result.date,
                         ocrMandi: result.mandiName,
                         ocrTrader: result.traderName,
@@ -1188,7 +1189,8 @@
                 setTimeout(() => {
                     const category = lot.category || 'CITRUS_POMACE';
                     const g = GRADING[category];
-                    const finalMass = lot.massKg || Math.round(400 + Math.random() * 900);
+                    if (!lot.massKg) { setGrading(false); return; }
+                    const finalMass = lot.massKg;
                     setLot((l) => ({ ...l, category, moisture: g.moisture, massKg: finalMass, rate: g.rate, subType: g.subType, graded: true }));
                     setGrading(false);
                 }, 600);
