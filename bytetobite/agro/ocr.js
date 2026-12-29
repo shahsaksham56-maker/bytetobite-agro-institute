@@ -36,7 +36,7 @@
         SILICA_SAND: ['silica', 'sand', 'foundry', 'mould', 'रेत', 'बालू'],
         PLANT_FIBER: ['bagasse', 'sugarcane', 'fiber', 'fibre', 'bagas', 'गन्ना', 'बगास'],
         COOKED_SURPLUS: ['cooked', 'rice', 'dal', 'khichdi', 'surplus', 'canteen', 'पका', 'खाना'],
-        BIO_MASS: ['biomass', 'straw', 'residue', 'leaf', 'leaves', 'पत्ता', 'अवशेष', 'पराली'],
+        BIO_MASS: ['biomass', 'straw', 'residue', 'leaf', 'leaves', 'husk', 'पत्ता', 'अवशेष', 'पराली'],
     };
 
     // ─────────────────────────────────────────────
@@ -134,20 +134,15 @@
 
     // Auto-classify by keyword match
     function pickCategory(text) {
-        const lower = text.toLowerCase();
-        let best = null;
-        let bestScore = 0;
+        const lower = text.toLowerCase().replace(/rice\s*(husk|straw)/g, '$1');
+        let best = null, bestScore = 0;
         for (const [cat, hints] of Object.entries(CATEGORY_HINTS)) {
-            let score = 0;
-            hints.forEach((h) => {
-                if (lower.includes(h.toLowerCase())) score++;
-            });
-            if (score > bestScore) {
-                bestScore = score;
-                best = cat;
-            }
+            const score = hints.filter((h) => /^[a-z ]+$/.test(h)
+                ? new RegExp('\\b' + h + '\\b').test(lower)
+                : lower.includes(h)).length;
+            if (score > bestScore) { best = cat; bestScore = score; }
         }
-        return bestScore > 0 ? best : null;
+        return best;
     }
 
     // ─────────────────────────────────────────────
