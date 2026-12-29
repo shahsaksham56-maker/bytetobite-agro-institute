@@ -1892,13 +1892,15 @@
                         if (window.ByteToBiteAPI && window.ByteToBiteAPI.saveStoreOrder) {
                             await window.ByteToBiteAPI.saveStoreOrder(order);
                         }
-                        const fresh = await window.ByteToBiteAPI.getProduct(buyProduct.id);
-                        if (fresh) {
-                            const currentStock = fresh.stock_quantity ?? fresh.stockQuantity ?? 0;
-                            await window.ByteToBiteAPI.saveProduct({
-                                ...fresh,
-                                stock_quantity: Math.max(0, currentStock - buyQty)
-                            });
+                        if (window.ByteToBiteAPI && window.ByteToBiteAPI.MODE !== 'api') {
+                            const fresh = await window.ByteToBiteAPI.getProduct(buyProduct.id);
+                            if (fresh) {
+                                const currentStock = fresh.stock_quantity ?? fresh.stockQuantity ?? 0;
+                                await window.ByteToBiteAPI.saveProduct({
+                                    ...fresh,
+                                    stock_quantity: Math.max(0, currentStock - buyQty)
+                                });
+                            }
                         }
                     } catch (e) { console.warn(e); }
 
@@ -2023,10 +2025,12 @@
                             if (window.ByteToBiteAPI && window.ByteToBiteAPI.saveStoreOrder) {
                                 await window.ByteToBiteAPI.saveStoreOrder(order);
                             }
-                            const fresh = await window.ByteToBiteAPI.getProduct(p.id);
-                            if (fresh) {
-                                const cs = fresh.stock_quantity ?? fresh.stockQuantity ?? 0;
-                                await window.ByteToBiteAPI.saveProduct({ ...fresh, stock_quantity: Math.max(0, cs - item.qty) });
+                            if (window.ByteToBiteAPI && window.ByteToBiteAPI.MODE !== 'api') {
+                                const fresh = await window.ByteToBiteAPI.getProduct(p.id);
+                                if (fresh) {
+                                    const cs = fresh.stock_quantity ?? fresh.stockQuantity ?? 0;
+                                    await window.ByteToBiteAPI.saveProduct({ ...fresh, stock_quantity: Math.max(0, cs - item.qty) });
+                                }
                             }
                         } catch (e) { }
                     }
