@@ -72,6 +72,26 @@ def _geog_point(lat: float, lng: float) -> str:
     return f"SRID=4326;POINT({lng} {lat})"
 
 
+def _date(v):
+    if not v:
+        return None
+    try:
+        return date.fromisoformat(str(v)[:10])
+    except ValueError:
+        raise HTTPException(400, f"Bad date: {v}")
+
+
+async def _inst_id(v) -> int:
+    iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", str(v))
+    if not iid:
+        raise HTTPException(404, "Institute not found")
+    return iid
+
+
+def _int_or_none(v):
+    return int(v) if v is not None and str(v).isdigit() else None
+
+
 def _listing_to_wire(r: Optional[dict]) -> Optional[dict]:
     if not r:
         return None
@@ -1052,7 +1072,7 @@ async def create_prep(payload: MealPrepIn):
         VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,
             CASE WHEN $8::bigint IS NOT NULL THEN TO_TIMESTAMP($8/1000.0) END)
         RETURNING id
-    """, data["institute_id"], data.get("plan_id"), data["prepared_count"],
+    """, await _inst_id(data["institute_id"]), data.get("plan_id"), data["prepared_count"],
         data.get("agent_suggested_count"), json.dumps(data.get("agent_factors") or []),
         data.get("variance_pct"), data.get("notes", ""),
         int(data["chef_verified_at"]) if data.get("chef_verified_at") else None)
@@ -1084,7 +1104,7 @@ async def list_preps(institute: Optional[str] = None, plan: Optional[str] = None
                      latest: int = 0):
     q = "SELECT * FROM meal_preps WHERE 1=1"; args = []
     if institute:
-        args.append(institute); q += f" AND institute_id=${len(args)}"
+        args.append(await _inst_id(institute)); q += f" AND institute_id=${len(args)}"
     if plan:
         args.append(plan); q += f" AND plan_id=${len(args)}"
     q += " ORDER BY created_at DESC LIMIT 500"
@@ -1104,7 +1124,7 @@ async def create_tally(payload: TallyIn):
     tid = await fetchval("""
         INSERT INTO plate_tallies (prep_id, institute_id, served_count)
         VALUES ($1,$2,$3) RETURNING id
-    """, data["prep_id"], data["institute_id"], data.get("served_count", 0))
+    """, data["prep_id"], await _inst_id(data["institute_id"]), data.get("served_count", 0))
     await institutional_hub.emit("tallies-changed")
     row = await fetchrow("SELECT * FROM plate_tallies WHERE id=$1", tid)
     return serialize_row(row)
@@ -1128,7 +1148,7 @@ async def list_tallies(prep: Optional[str] = None, institute: Optional[str] = No
     if prep:
         args.append(prep); q += f" AND prep_id=${len(args)}"
     if institute:
-        args.append(institute); q += f" AND institute_id=${len(args)}"
+        args.append(await _inst_id(institute)); q += f" AND institute_id=${len(args)}"
     q += " ORDER BY created_at DESC LIMIT 500"
     rows = await fetch(q, *args)
     out = [serialize_row(r) for r in rows]
@@ -1143,11 +1163,12 @@ async def list_tallies(prep: Optional[str] = None, institute: Optional[str] = No
 @app.post("/api/institutional/thermal-checks")
 async def create_thermal(payload: ThermalIn):
     data = payload.model_dump()
+    inst_id = await _inst_id(data["institute_id"]) if data.get("institute_id") not in (None, "") else None
     tid = await fetchval("""
         INSERT INTO thermal_checks (prep_id, institute_id, temp_c, state, hold_minutes,
             remaining_minutes, freshness_index, ready_for_dispatch)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id
-    """, data["prep_id"], data.get("institute_id"), data.get("temp_c"),
+    """, data["prep_id"], inst_id, data.get("temp_c"),
         data.get("state"), data.get("hold_minutes"), data.get("remaining_minutes"),
         data.get("freshness_index"), data.get("ready_for_dispatch", False))
     await institutional_hub.emit("thermal-changed")
@@ -1182,8 +1203,8 @@ async def create_dispatch(payload: DispatchIn):
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
             CASE WHEN $16::bigint IS NOT NULL THEN TO_TIMESTAMP($16/1000.0) ELSE NOW() END)
         RETURNING id
-    """, dcode, data["institute_id"], data.get("prep_id"), data.get("plan_id"),
-        data.get("ngo_id"), data["ngo_name"], data.get("ngo_distance_km"),
+    """, dcode, await _inst_id(data["institute_id"]), data.get("prep_id"), data.get("plan_id"),
+        _int_or_none(data.get("ngo_id")), data["ngo_name"], data.get("ngo_distance_km"),
         data.get("ngo_contact"), data.get("ngo_phone"), data.get("ngo_email"),
         data["meals_sent"], data.get("eta_minutes"), data.get("category"),
         data.get("temp_c"), data.get("custody_officer"),
@@ -1198,8 +1219,9 @@ async def list_dispatches(institute: Optional[str] = None):
     q = "SELECT * FROM ngo_dispatches WHERE 1=1"; args = []
     if institute:
         iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", institute)
-        if iid:
-            args.append(iid); q += f" AND institute_id=${len(args)}"
+        if not iid:
+            return []
+        args.append(iid); q += f" AND institute_id=${len(args)}"
     q += " ORDER BY created_at DESC LIMIT 500"
     rows = await fetch(q, *args)
     return [serialize_row(r) for r in rows]
@@ -1223,7 +1245,7 @@ async def create_esg(payload: ESGIn):
         INSERT INTO esg_ledger (institute_id, dispatch_id, plan_id, meals_rescued,
             co2e_kg, water_l, cost_inr, manual_entry, recipient, notes)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id
-    """, data["institute_id"], data.get("dispatch_id"), data.get("plan_id"),
+    """, await _inst_id(data["institute_id"]), data.get("dispatch_id"), data.get("plan_id"),
         data.get("meals_rescued", 0), data.get("co2e_kg", 0), data.get("water_l", 0),
         data.get("cost_inr", 0), data.get("manual_entry", False),
         data.get("recipient"), data.get("notes"))
@@ -1237,8 +1259,9 @@ async def list_esg(institute: Optional[str] = None):
     q = "SELECT * FROM esg_ledger WHERE 1=1"; args = []
     if institute:
         iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", institute)
-        if iid:
-            args.append(iid); q += f" AND institute_id=${len(args)}"
+        if not iid:
+            return []
+        args.append(iid); q += f" AND institute_id=${len(args)}"
     q += " ORDER BY created_at DESC LIMIT 500"
     rows = await fetch(q, *args)
     return [serialize_row(r) for r in rows]
