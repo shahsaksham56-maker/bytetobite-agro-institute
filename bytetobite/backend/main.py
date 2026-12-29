@@ -235,7 +235,7 @@ async def create_listing(payload: ListingIn):
             data.get("transport_mode") or data.get("transportMode"),
             data.get("vehicleNo"), data.get("driverInfo"),
             data.get("payment_method") or data.get("paymentMethod"),
-            data.get("pickupDate"),
+            _date(data.get("pickupDate")),
             bool(data.get("temp_qc_required") or data.get("tempQC")),
             bool(data.get("openForBarter")),
             data.get("wantedCategory"), data.get("wantedMassKg"),
@@ -264,7 +264,7 @@ async def create_listing(payload: ListingIn):
             data.get("transport_mode") or data.get("transportMode"),
             data.get("vehicleNo"), data.get("driverInfo"),
             data.get("payment_method") or data.get("paymentMethod"),
-            data.get("pickupDate"),
+            _date(data.get("pickupDate")),
             bool(data.get("temp_qc_required") or data.get("tempQC")),
             bool(data.get("openForBarter")),
             data.get("wantedCategory"), data.get("wantedMassKg"),
@@ -957,7 +957,7 @@ async def create_meal_plan(payload: MealPlanIn):
             CASE WHEN $16::bigint IS NOT NULL THEN TO_TIMESTAMP($16/1000.0) END,
             CASE WHEN $14='PUBLISHED' THEN NOW() END)
         RETURNING id
-    """, iid, pd, data["meal_slot"], data.get("predicted_demand"),
+    """, iid, _date(pd), data["meal_slot"], data.get("predicted_demand"),
         data.get("prepared_count"), data.get("expected_waste_kg"),
         data.get("waste_risk_score"), data.get("variance_pct"),
         json.dumps(data.get("menu_items") or []),
@@ -980,7 +980,7 @@ async def list_meal_plans(institute: Optional[str] = None, date: Optional[str] =
     if iid:
         args.append(iid); q += f" AND institute_id=${len(args)}"
     if date:
-        args.append(date); q += f" AND plan_date=${len(args)}"
+        args.append(_date(date)); q += f" AND plan_date=${len(args)}"
     if slot:
         args.append(slot); q += f" AND meal_slot=${len(args)}"
     q += " ORDER BY created_at DESC LIMIT 500"
