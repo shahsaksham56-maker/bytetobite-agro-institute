@@ -322,25 +322,45 @@ def dispatch_agent(ngos: list[dict], plates: int, max_safe_minutes: int) -> list
 # ═════════════════════════════════════════════
 # 8. SAVINGS AGENT
 # ═════════════════════════════════════════════
-def savings_agent(dispatches: list[dict], esg_entries: list[dict]) -> dict:
+def savings_agent(
+    dispatches: list[dict],
+    esg_entries: list[dict],
+    preps: Optional[list[dict]] = None,
+    tallies: Optional[list[dict]] = None,
+) -> dict:
     """Node 06 rollup: kg rescued, CO₂e, water, ₹, diversion %."""
     if esg_entries:
         rescued = sum(e.get("meals_rescued", 0) for e in esg_entries)
         co2 = sum(e.get("co2e_kg", 0) for e in esg_entries)
         water = sum(e.get("water_l", 0) for e in esg_entries)
         value = sum(e.get("cost_inr", 0) for e in esg_entries)
-        baseline = rescued * 1.08
     else:
         rescued = sum(d.get("meals_sent", 0) for d in dispatches)
         co2 = rescued * 1.05
         water = rescued * 180
         value = rescued * 45
-        baseline = rescued * 1.08
+
+    latest_tally = {}
+    for t in (tallies or []):
+        pid = str(t.get("prep_id") or "")
+        if not pid:
+            continue
+        prev = latest_tally.get(pid)
+        if prev is None or (t.get("created_at") or 0) >= (prev.get("created_at") or 0):
+            latest_tally[pid] = t
+
+    baseline = 0
+    for p in (preps or []):
+        pid = str(p.get("id") or "")
+        if pid in latest_tally:
+            prepared = p.get("prepared_count") or 0
+            served = latest_tally[pid].get("served_count") or 0
+            baseline += max(0, prepared - served)
 
     diversion = (
-        round((rescued / baseline) * 100, 1)
+        min(100.0, round((rescued / baseline) * 100, 1))
         if baseline > 0
-        else (100.0 if rescued > 0 else 0.0)
+        else 0.0
     )
 
     return {

@@ -367,6 +367,7 @@
                     const esgEntries = await window.InstitutionalAPI.getEsgEntries(id);
                     const plans = await window.InstitutionalAPI.getMealPlans(id);
                     const preps = await window.InstitutionalAPI.getMealPreps(id);
+                    const tallies = await window.InstitutionalAPI.getTalliesByInstitute(id);
 
                     this.state.dispatches = (dispatches || []).map(function (d) {
                         return {
@@ -390,6 +391,7 @@
                     this.state.esgEntries = esgEntries || [];
                     this.state.plans = plans || [];
                     this.state.preps = preps || [];
+                    this.state.tallies = tallies || [];
 
                     this.notify();
                 } catch (e) {
@@ -412,9 +414,30 @@
             getSnapshot() {
                 const dispatches = this.state.dispatches;
                 const esgEntries = this.state.esgEntries;
+                const preps = this.state.preps;
+                const tallies = this.state.tallies;
+
+                const latestTallyByPrep = {};
+                tallies.forEach(function (t) {
+                    const pid = t && t.prep_id != null ? String(t.prep_id) : '';
+                    if (!pid) return;
+                    const prev = latestTallyByPrep[pid];
+                    if (!prev || (t.created_at || 0) >= (prev.created_at || 0)) {
+                        latestTallyByPrep[pid] = t;
+                    }
+                });
+
+                let surplus = 0;
+                preps.forEach(function (p) {
+                    const pid = p && p.id != null ? String(p.id) : '';
+                    const tally = latestTallyByPrep[pid];
+                    if (tally) {
+                        surplus += Math.max(0, (p.prepared_count || 0) - (tally.served_count || 0));
+                    }
+                });
 
                 // ESG totals: prefer ESG entries if present, else derive from dispatches
-                let totalRescued = 0, totalBaseline = 0, totalCO2 = 0, totalWater = 0, totalValue = 0;
+                let totalRescued = 0, totalBaseline = surplus, totalCO2 = 0, totalWater = 0, totalValue = 0;
 
                 if (esgEntries.length) {
                     esgEntries.forEach(function (e) {
@@ -423,11 +446,9 @@
                         totalWater += (e.water_l || 0);
                         totalValue += (e.cost_inr || 0);
                     });
-                    totalBaseline = totalRescued * 1.08; // mild baseline for ratio
                 } else {
                     dispatches.forEach(function (d) {
                         totalRescued += (d.mealsRescued || 0);
-                        totalBaseline += (d.unoptimizedBaselineSurplus || 0);
                         totalCO2 += (d.mealsRescued || 0) * ESG_CONSTANTS.CO2E_AVERTED_PER_MEAL_KG;
                         totalWater += (d.mealsRescued || 0) * ESG_CONSTANTS.WATER_PRESERVED_PER_MEAL_L;
                         totalValue += (d.mealsRescued || 0) * ESG_CONSTANTS.COST_PER_MEAL_INR;
@@ -442,8 +463,8 @@
                     scope3CO2eAvertedKg: Number(totalCO2.toFixed(2)),
                     waterPreservedLiters: totalWater,
                     diversionRate: totalBaseline > 0
-                        ? Number(((totalRescued / totalBaseline) * 100).toFixed(1))
-                        : (totalRescued > 0 ? 100 : 0)
+                        ? Number(Math.min(100, (totalRescued / totalBaseline) * 100).toFixed(1))
+                        : 0
                 };
 
                 // Leaderboard: single facility built from real plans
