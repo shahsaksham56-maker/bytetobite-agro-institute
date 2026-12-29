@@ -1,6 +1,6 @@
 """Pydantic schemas for every request body across agro + institutional."""
 from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ApiModel(BaseModel):
@@ -196,10 +196,10 @@ class StoreOrderIn(ApiModel):
     customerId: Optional[str] = None
     customer_name: Optional[str] = None
     customerName: Optional[str] = None
-    qty: int
+    qty: int = Field(gt=0)
     unit_price: Optional[float] = None
     unitPrice: Optional[float] = None
-    total: float
+    total: float = Field(ge=0)
     status: Optional[str] = "CONFIRMED"
 
 

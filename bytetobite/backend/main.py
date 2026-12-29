@@ -693,26 +693,31 @@ async def create_store_order(payload: StoreOrderIn):
 
     async with (await get_pool()).acquire() as conn:
         async with conn.transaction():
-            stock = await conn.fetchval(
-                "SELECT stock_quantity FROM products WHERE id::text=$1 OR product_code=$1 FOR UPDATE", pid)
-            if stock is None:
+            prod = await conn.fetchrow(
+                "SELECT id, stock_quantity FROM products WHERE id::text=$1 OR product_code=$1 FOR UPDATE", pid)
+            if not prod:
                 raise HTTPException(404, "Product not found")
+            prod_id, stock = prod["id"], prod["stock_quantity"]
             if stock < qty:
                 raise HTTPException(409, f"Only {stock} units available")
             await conn.execute(
-                "UPDATE products SET stock_quantity = stock_quantity - $2 WHERE id::text=$1 OR product_code=$1",
-                pid, qty)
+                "UPDATE products SET stock_quantity = stock_quantity - $2 WHERE id=$1",
+                prod_id, qty)
+            unit_price = data.get("unit_price")
+            if unit_price is None:
+                unit_price = data.get("unitPrice")
+            if unit_price is None:
+                unit_price = 0
             oid = await conn.fetchval("""
-                INSERT INTO store_orders (order_code, product_title, product_image,
+                INSERT INTO store_orders (order_code, product_id, product_title, product_image,
                     seller_name, customer_name, qty, unit_price, total, status)
-                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id
-            """, data.get("order_code") or _gen_id("ORD"),
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id
+            """, data.get("order_code") or _gen_id("ORD"), prod_id,
                 data.get("product_title") or data.get("productTitle"),
                 data.get("product_image") or data.get("productImage"),
                 data.get("seller_name") or data.get("sellerName"),
                 data.get("customer_name") or data.get("customerName"),
-                qty,
-                data.get("unit_price") or data.get("unitPrice") or 0,
+                qty, unit_price,
                 data["total"], data.get("status", "CONFIRMED"))
 
     await agro_hub.emit("orders-changed")
