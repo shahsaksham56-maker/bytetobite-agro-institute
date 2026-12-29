@@ -311,7 +311,16 @@ async def create_listing(payload: ListingIn):
 
 @app.get("/api/listings")
 async def list_listings(status: Optional[str] = None, category: Optional[str] = None):
-    q = "SELECT * FROM listings WHERE 1=1"
+    q = """
+        SELECT id, lot_code, category, other_text, sub_type,
+               mass_kg, moisture_pct, rate_per_kg, total_value,
+               ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng,
+               origin_label, photo_url, ocr_raw_text, ocr_confidence, status,
+               matched_at, transporter, trip_status, transport_mode, vehicle_no,
+               driver_info, payment_method, pickup_date, temp_qc_required,
+               open_for_barter, wanted_category, wanted_mass_kg, divert_reason,
+               digester_tank, digestion_started_at, created_at, updated_at
+        FROM listings WHERE 1=1"""
     args = []
     if status:
         args.append(status); q += f" AND status = ${len(args)}"
@@ -324,7 +333,16 @@ async def list_listings(status: Optional[str] = None, category: Optional[str] = 
 
 @app.get("/api/listings/{lot_id}")
 async def get_listing(lot_id: str):
-    row = await fetchrow("SELECT * FROM listings WHERE lot_code=$1 OR id::text=$1", lot_id)
+    row = await fetchrow("""
+        SELECT id, lot_code, category, other_text, sub_type,
+               mass_kg, moisture_pct, rate_per_kg, total_value,
+               ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng,
+               origin_label, photo_url, ocr_raw_text, ocr_confidence, status,
+               matched_at, transporter, trip_status, transport_mode, vehicle_no,
+               driver_info, payment_method, pickup_date, temp_qc_required,
+               open_for_barter, wanted_category, wanted_mass_kg, divert_reason,
+               digester_tank, digestion_started_at, created_at, updated_at
+        FROM listings WHERE lot_code=$1 OR id::text=$1""", lot_id)
     if not row:
         raise HTTPException(404, "Listing not found")
     return _listing_to_wire(row)
