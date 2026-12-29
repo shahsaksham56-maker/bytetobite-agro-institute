@@ -3,6 +3,7 @@ Run:  uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 """
 import os
 import json
+import asyncpg
 from datetime import datetime, date
 from typing import Optional
 from contextlib import asynccontextmanager
@@ -218,6 +219,10 @@ LISTING_COLS = {
     "divertReason": "divert_reason", "digesterTank": "digester_tank",
 }
 NOT_NULL_COLS = {"category", "mass_kg", "rate_per_kg", "status"}
+VALID_LISTING_STATUSES = {
+    "OPEN", "MATCHED", "ESCROW LOCKED", "IN_TRANSIT", "DELIVERED",
+    "DIVERTED", "DIGESTING", "CANCELLED", "COMPOST_FINISHED",
+}
 
 
 async def _update_listing(lot_code: str, sent: dict):
@@ -260,6 +265,8 @@ async def create_listing(payload: ListingIn):
     lng = data.get("lng") or (data.get("location") or {}).get("lng") or 74.1994
     origin = data.get("origin_label") or data.get("origin") or "Farm"
     status = data.get("status") or "OPEN"
+    if status not in VALID_LISTING_STATUSES:
+        raise HTTPException(400, f"Invalid status: {status}")
 
     existing = await fetchrow("SELECT id FROM listings WHERE lot_code = $1", lot_code)
     if existing:
@@ -807,21 +814,24 @@ async def create_institute(payload: InstituteIn):
     lat = loc.get("lat") or 20.2961
     lng = loc.get("lng") or 85.8245
 
-    iid = await fetchval("""
-        INSERT INTO institutes (code, name, type, established_year, aishe_code,
-            recognition, naac_grade, city, state, pin_code, student_count,
-            mess_name, admin_designation, admin_name, admin_email, admin_mobile,
-            password_hash, location, verified, verified_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
-                ST_GeogFromText($18),$19,
-                CASE WHEN $19 THEN NOW() END)
-        RETURNING id
-    """, code, data["name"], data.get("type", "university"), data.get("established_year"),
-        data.get("aishe_code"), data.get("recognition"), data.get("naac_grade"),
-        data.get("city"), data.get("state"), data.get("pin_code"),
-        data.get("student_count"), data.get("mess_name"), data.get("admin_designation"),
-        data.get("admin_name"), data.get("admin_email"), data.get("admin_mobile"),
-        data.get("password_hash"), _geog_point(lat, lng), data.get("verified", True))
+    try:
+        iid = await fetchval("""
+            INSERT INTO institutes (code, name, type, established_year, aishe_code,
+                recognition, naac_grade, city, state, pin_code, student_count,
+                mess_name, admin_designation, admin_name, admin_email, admin_mobile,
+                password_hash, location, verified, verified_at)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+                    ST_GeogFromText($18),$19,
+                    CASE WHEN $19 THEN NOW() END)
+            RETURNING id
+        """, code, data["name"], data.get("type", "university"), data.get("established_year"),
+            data.get("aishe_code"), data.get("recognition"), data.get("naac_grade"),
+            data.get("city"), data.get("state"), data.get("pin_code"),
+            data.get("student_count"), data.get("mess_name"), data.get("admin_designation"),
+            data.get("admin_name"), data.get("admin_email"), data.get("admin_mobile"),
+            data.get("password_hash"), _geog_point(lat, lng), data.get("verified", True))
+    except asyncpg.UniqueViolationError:
+        raise HTTPException(409, "Institute code already exists")
 
     await institutional_hub.emit("institutes-changed")
     row = await fetchrow("SELECT * FROM institutes WHERE id=$1", iid)

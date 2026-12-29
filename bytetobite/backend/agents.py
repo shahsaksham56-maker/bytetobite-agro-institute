@@ -209,7 +209,7 @@ def waste_risk_agent(
 # ═════════════════════════════════════════════
 def suggest_menu(inventory: list[dict], count: int = 4) -> list[dict]:
     """Rank MENU_LIBRARY by reuse + cost + shelf-stability."""
-    inv_map = {i.get("name", "").lower(): i for i in inventory}
+    inv_map = {(i.get("name") or "").lower(): i for i in inventory}
     scored = []
     for item in MENU_LIBRARY:
         have = inv_map.get(item["name"].lower())
@@ -292,7 +292,7 @@ def dispatch_agent(ngos: list[dict], plates: int, max_safe_minutes: int) -> list
     """Rank NGOs by feasibility + capacity + distance."""
     scored = []
     for n in ngos:
-        eta = n.get("base_eta_min", 15)
+        eta = n.get("base_eta_min") or 15
         if eta > max_safe_minutes:
             status = "INFEASIBLE"
         elif eta > max_safe_minutes * 0.6:
@@ -300,11 +300,11 @@ def dispatch_agent(ngos: list[dict], plates: int, max_safe_minutes: int) -> list
         else:
             status = "OPTIMAL"
 
-        capacity_match = n.get("capacity", 0) >= plates
+        capacity_match = (n.get("capacity") or 0) >= plates
         score = (
             (100 if status == "OPTIMAL" else 60 if status == "URGENT" else 0)
             + (40 if capacity_match else 0)
-            - n.get("distance_km", 0) * 2
+            - (n.get("distance_km") or 0) * 2
         )
         scored.append({
             **n,
