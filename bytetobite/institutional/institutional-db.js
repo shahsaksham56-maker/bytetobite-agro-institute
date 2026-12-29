@@ -440,22 +440,24 @@
         },
 
         async getInstituteSummary(institute_id) {
+            const localSummary = async () => {
+                const [plans, preps, dispatches, esg] = await Promise.all([
+                    api.getMealPlans(institute_id), api.getMealPreps(institute_id),
+                    api.getDispatches(institute_id), api.getEsgEntries(institute_id),
+                ]);
+                return {
+                    total_plans: plans.length, total_preps: preps.length, total_dispatches: dispatches.length,
+                    total_meals_rescued: dispatches.reduce((s, d) => s + (d.meals_sent || 0), 0),
+                    total_co2e_saved: esg.reduce((s, e) => s + (e.co2e_kg || 0), 0),
+                    total_water_saved: esg.reduce((s, e) => s + (e.water_l || 0), 0),
+                    total_value_saved: esg.reduce((s, e) => s + (e.cost_inr || 0), 0),
+                    last_activity: dispatches[0]?.created_at || plans[0]?.created_at || null,
+                };
+            };
+            if (MODE !== 'api') return localSummary();
             return apiOr(
                 () => fetchJson(`/api/institutional/institutes/${encodeURIComponent(institute_id)}/summary`),
-                async () => {
-                    const [plans, preps, dispatches, esg] = await Promise.all([
-                        api.getMealPlans(institute_id), api.getMealPreps(institute_id),
-                        api.getDispatches(institute_id), api.getEsgEntries(institute_id),
-                    ]);
-                    return {
-                        total_plans: plans.length, total_preps: preps.length, total_dispatches: dispatches.length,
-                        total_meals_rescued: dispatches.reduce((s, d) => s + (d.meals_sent || 0), 0),
-                        total_co2e_saved: esg.reduce((s, e) => s + (e.co2e_kg || 0), 0),
-                        total_water_saved: esg.reduce((s, e) => s + (e.water_l || 0), 0),
-                        total_value_saved: esg.reduce((s, e) => s + (e.cost_inr || 0), 0),
-                        last_activity: dispatches[0]?.created_at || plans[0]?.created_at || null,
-                    };
-                }
+                localSummary
             );
         },
 
@@ -475,7 +477,7 @@
         },
 
         async _seedDemoFor(institute_id) {
-            if (MODE === 'api' || MODE === 'auto') {
+            if (MODE === 'api') {
                 try {
                     return await fetchJson(`/api/institutional/institutes/${encodeURIComponent(institute_id)}/seed`, 'POST');
                 } catch (e) {
