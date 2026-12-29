@@ -407,30 +407,34 @@ async def create_buyer(payload: BuyerIn):
         data.get("verified", True),
     )
     await agro_hub.emit("buyers-changed")
-    row = await fetchrow("SELECT * FROM buyers WHERE id=$1", bid)
-    return serialize_row(row)
+    row = await fetchrow("""
+        SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+        FROM buyers WHERE id=$1
+    """, bid)
+    return _buyer_to_wire(row)
+
+
+def _buyer_to_wire(r: dict) -> dict:
+    s = serialize_row(r)
+    s["accepts"] = s.get("accepted_categories") or []
+    if s.get("lat") is not None and s.get("lng") is not None:
+        s["location"] = {"lat": s["lat"], "lng": s["lng"]}
+    return s
 
 
 @app.get("/api/buyers")
 async def list_buyers(role: Optional[str] = None):
     if role:
-        rows = await fetch("SELECT * FROM buyers WHERE role=$1 AND verified=TRUE ORDER BY created_at DESC", role)
+        rows = await fetch("""
+            SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+            FROM buyers WHERE role=$1 AND verified=TRUE ORDER BY created_at DESC
+        """, role)
     else:
-        rows = await fetch("SELECT * FROM buyers WHERE verified=TRUE ORDER BY created_at DESC")
-    geo = await fetch("""
-        SELECT id, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
-        FROM buyers WHERE verified=TRUE
-    """)
-    gmap = {r["id"]: r for r in geo}
-    out = []
-    for r in rows:
-        s = serialize_row(r)
-        s["accepts"] = s.get("accepted_categories") or []
-        if s["id"] in gmap:
-            s["lat"] = gmap[s["id"]]["lat"]
-            s["lng"] = gmap[s["id"]]["lng"]
-        out.append(s)
-    return out
+        rows = await fetch("""
+            SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+            FROM buyers WHERE verified=TRUE ORDER BY created_at DESC
+        """)
+    return [_buyer_to_wire(r) for r in rows]
 
 
 # ═════════════════════════════════════════════
@@ -965,35 +969,43 @@ async def create_ngo(payload: NGOIn):
         data.get("base_eta_min", 15), data.get("distance_km"),
         _geog_point(lat, lng), data.get("verified", True))
     await institutional_hub.emit("ngos-changed")
-    row = await fetchrow("SELECT * FROM ngos WHERE id=$1", nid)
-    return serialize_row(row)
+    row = await fetchrow("""
+        SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+        FROM ngos WHERE id=$1
+    """, nid)
+    return _ngo_to_wire(row)
+
+
+def _ngo_to_wire(r: dict) -> dict:
+    s = serialize_row(r)
+    lat = s.pop("lat", None)
+    lng = s.pop("lng", None)
+    if lat is None or lng is None:
+        lat, lng = 20.2612, 85.7895
+    s["coords"] = {"lat": float(lat), "lng": float(lng)}
+    s["distanceKm"] = s.get("distance_km")
+    s["baseEtaMin"] = s.get("base_eta_min")
+    return s
 
 
 @app.get("/api/institutional/ngos")
 async def list_ngos():
-    rows = await fetch("SELECT * FROM ngos WHERE verified=TRUE ORDER BY distance_km NULLS LAST")
-    geo = await fetch("""
-        SELECT id, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
-        FROM ngos WHERE verified=TRUE
+    rows = await fetch("""
+        SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+        FROM ngos WHERE verified=TRUE ORDER BY distance_km NULLS LAST
     """)
-    gmap = {r["id"]: r for r in geo}
-    out = []
-    for r in rows:
-        s = serialize_row(r)
-        if s["id"] in gmap:
-            s["coords"] = {"lat": gmap[s["id"]]["lat"], "lng": gmap[s["id"]]["lng"]}
-        else:
-            s["coords"] = {"lat": None, "lng": None}
-        out.append(s)
-    return out
+    return [_ngo_to_wire(r) for r in rows]
 
 
 @app.get("/api/institutional/ngos/{nid}")
 async def get_ngo(nid: str):
-    row = await fetchrow("SELECT * FROM ngos WHERE id::text=$1", nid)
+    row = await fetchrow("""
+        SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+        FROM ngos WHERE id::text=$1
+    """, nid)
     if not row:
         raise HTTPException(404, "Not found")
-    return serialize_row(row)
+    return _ngo_to_wire(row)
 
 
 @app.put("/api/institutional/ngos/{nid}")
@@ -1007,8 +1019,11 @@ async def update_ngo(nid: str, payload: NGOIn):
         data.get("city"), data.get("address"), data.get("capacity", 0),
         data.get("base_eta_min", 15), data.get("distance_km"), data.get("verified", True))
     await institutional_hub.emit("ngos-changed")
-    row = await fetchrow("SELECT * FROM ngos WHERE id::text=$1", nid)
-    return serialize_row(row)
+    row = await fetchrow("""
+        SELECT *, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
+        FROM ngos WHERE id::text=$1
+    """, nid)
+    return _ngo_to_wire(row)
 
 
 @app.delete("/api/institutional/ngos/{nid}")

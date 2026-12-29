@@ -139,7 +139,7 @@ def serialize_row(row: dict) -> dict:
         elif isinstance(v, Decimal):
             out[k] = float(v)
         elif isinstance(v, bytes):
-            out[k] = v.hex()
+            continue
         elif hasattr(v, "isoformat"):
             # Catch-all for other datetime-like objects.
             out[k] = v.isoformat()
