@@ -1233,7 +1233,7 @@
                     if (map) { map.remove(); map = null; }
                     const center = [currentUser.lat, currentUser.lng];
                     map = L.map('drawer-map', { zoomControl: false, attributionControl: false }).setView(center, 10);
-                    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5wzq_1_ddb11e8d00d0b47a88946f32', { maxZoom: 19 }).addTo(map);
                     L.circle(center, { radius: 40000, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.08, weight: 1.5, dashArray: '4 6' }).addTo(map);
                     L.marker(center, { icon: L.divIcon({ className: '', html: `<div style="background:#10b981;color:#fff;padding:4px 10px;font-weight:700;border-radius:6px;font-size:11px;border:1px solid #fff;">Your Sanctuary</div>`, iconSize: [110, 24], iconAnchor: [55, 24] }) }).addTo(map);
                     lotsVisibleToUser().forEach(lot => {

@@ -898,7 +898,7 @@
                 if (!mapRef.current) {
                     const map = L.map(containerRef.current, { zoomControl: true, attributionControl: true })
                         .setView([origin.lat, origin.lng], 10);
-                    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_5wzq_1_ddb11e8d00d0b47a88946f32', {
                         attribution: '&copy; OpenStreetMap &copy; CARTO',
                         subdomains: 'abcd',
                         maxZoom: 19
