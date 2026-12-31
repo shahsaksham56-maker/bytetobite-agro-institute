@@ -229,6 +229,7 @@
     async function http(path, { method = 'GET', body, headers = {} } = {}) {
         const res = await fetch(`${API_BASE}${path}`, {
             method,
+            signal: method === 'GET' ? AbortSignal.timeout(2500) : undefined,
             headers: { 'Content-Type': 'application/json', ...authHeader(), ...headers },
             body: body != null ? JSON.stringify(body) : undefined,
         });

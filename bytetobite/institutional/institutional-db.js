@@ -604,6 +604,7 @@
     async function fetchJson(path, method = 'GET', body) {
         const res = await fetch(`${API_BASE}${path}`, {
             method,
+            signal: method === 'GET' ? AbortSignal.timeout(2500) : undefined,
             headers: { 'Content-Type': 'application/json', ...authHeader() },
             body: body != null ? JSON.stringify(body) : undefined,
         });
