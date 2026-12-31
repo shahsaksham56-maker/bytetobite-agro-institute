@@ -155,8 +155,6 @@
             flex-direction: column;
             gap: 14px;
             min-height: 220px;
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
             box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
         }
 
@@ -820,7 +818,7 @@
             }
 
             const collideScale = 0.28 * (1 - 0.93 * shapeF) * (1 - flyF);
-            for (let step = 0; step < 4; step++) {
+            for (let step = 0; step < 2; step++) {
                 for (let i = 0; i < balls.length; i++) {
                     for (let j = i + 1; j < balls.length; j++) {
                         const b1 = balls[i], b2 = balls[j];
@@ -900,11 +898,11 @@
             camera.position.set(0, 0, 11);
 
             renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
             renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.15;
-            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.enabled = false;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
             hemiLight = new THREE.HemisphereLight(0xffffff, new THREE.Color('#2F69FF'), 1.6);
@@ -945,7 +943,7 @@
             palPink = getDynamicColors('#FFC5C2');
             ROLES.forEach(role => { curPal[role] = new THREE.Color(); });
 
-            sphereGeometry = new THREE.SphereGeometry(1, 48, 48);
+            sphereGeometry = new THREE.SphereGeometry(1, 24, 24);
             balls = [];
 
             for (let i = 0; i < ballCount; i++) {
@@ -963,7 +961,7 @@
                 if (isGlass) {
                     sphereMat = new THREE.MeshPhysicalMaterial({
                         color: palette.glass, roughness: 0.08, metalness: 0.0,
-                        clearcoat: 1.0, clearcoatRoughness: 0.03, transmission: 0.95,
+                        clearcoat: 1.0, clearcoatRoughness: 0.03, transmission: 0,
                         ior: 1.485, thickness: 2.2,
                         specularColor: new THREE.Color('#ffffff'), specularIntensity: 1.0,
                         attenuationColor: palette.pastel, attenuationDistance: 1.0,
