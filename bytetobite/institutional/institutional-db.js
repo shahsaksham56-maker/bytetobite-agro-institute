@@ -46,6 +46,7 @@
     let ws = null;
     const wsSubscribers = new Set();
     let wsReconnectTimer = null;
+    let backendOnline = false;
 
     // ─────────────────────────────────────────────
     // INDEXEDDB
@@ -114,63 +115,100 @@
         { name: 'Upma', category: 'breakfast', perishability: 0.22, kcal: 320, cost_inr: 14 },
         { name: 'Curd Rice', category: 'light', perishability: 0.65, kcal: 300, cost_inr: 16 },
         { name: 'Khichdi', category: 'light', perishability: 0.30, kcal: 420, cost_inr: 19 },
+        { name: 'Chicken Curry + Rice', category: 'nonveg', perishability: 0.75, kcal: 720, cost_inr: 62 },
+        { name: 'Egg Curry + Rice', category: 'nonveg', perishability: 0.70, kcal: 560, cost_inr: 38 },
+        { name: 'Fruit Bowl', category: 'dessert', perishability: 0.85, kcal: 180, cost_inr: 24 },
+        { name: 'Kheer', category: 'dessert', perishability: 0.72, kcal: 340, cost_inr: 26 },
     ];
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+    function localMenuSuggest(inventory, count = 4) {
+        const inv = new Map((inventory || []).map(i => [(i.name || '').toLowerCase(), i]));
+        return MENU_LIBRARY.map(item => {
+            const have = inv.get(item.name.toLowerCase());
+            const reuseScore = have ? 1 : 0;
+            const costScore = 1 - clamp(item.cost_inr / 80, 0, 1);
+            const perfScore = 1 - item.perishability;
+            return { ...item, score: Math.round((reuseScore * 0.5 + costScore * 0.3 + perfScore * 0.2) * 100) / 100, reuse: !!have };
+        }).sort((a, b) => b.score - a.score).slice(0, count);
+    }
+
     const agents = {
         async forecast(institute_id, plan_date, meal_slot, opts = {}) {
-            let historical = [];
-            try {
-                const plans = await api.getMealPlans(institute_id);
-                historical = plans.filter(p => p.status === 'COMPLETED' && p.predicted_demand);
-            } catch { }
-            const base = historical.length ? Math.round(historical.reduce((s, p) =>
-                s + (p.predicted_demand || 0) / (MEAL_BASE[p.meal_slot] ?? 1), 0) / historical.length) : 1000;
-            const d = new Date(plan_date + 'T00:00:00');
-            const dow = isNaN(d.getDay()) ? 1 : (d.getDay() === 0 ? 6 : d.getDay() - 1);
-            const dayFactor = DAY_WEIGHTS[dow] ?? 0;
-            const mealFactor = MEAL_BASE[meal_slot] ?? 1;
-            const weatherFactor = opts.weather_factor ?? 0;
-            const mult = (1 + dayFactor) * mealFactor * (1 + weatherFactor);
-            const suggested = Math.max(50, Math.round(base * mult));
-            const confidence = 0.82;
-            const factors = [];
-            if (dayFactor) factors.push({ label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dow], delta_pct: Math.round(dayFactor * 100) });
-            if (!factors.length) factors.push({ label: 'Rolling 7-day avg', delta_pct: 0 });
-            return { suggested_headcount: suggested, base_headcount: base, confidence, factors };
+            return apiOr(
+                async () => {
+                    const wf = opts.weather_factor ?? 0;
+                    const ew = !!opts.exam_window;
+                    const ev = !!opts.event;
+                    return fetchJson(`/api/agents/forecast?institute=${encodeURIComponent(institute_id)}&date=${encodeURIComponent(plan_date)}&slot=${encodeURIComponent(meal_slot)}&weather_factor=${encodeURIComponent(wf)}&exam_window=${ew}&event=${ev}`);
+                },
+                async () => {
+                    let historical = [];
+                    try {
+                        const plans = await api.getMealPlans(institute_id);
+                        historical = plans.filter(p => p.status === 'COMPLETED' && p.predicted_demand);
+                    } catch { }
+                    const base = historical.length ? Math.round(historical.reduce((s, p) =>
+                        s + (p.predicted_demand || 0) / (MEAL_BASE[p.meal_slot] ?? 1), 0) / historical.length) : 1000;
+                    const d = new Date(plan_date + 'T00:00:00');
+                    const dow = isNaN(d.getDay()) ? 1 : (d.getDay() === 0 ? 6 : d.getDay() - 1);
+                    const dayFactor = DAY_WEIGHTS[dow] ?? 0;
+                    const mealFactor = MEAL_BASE[meal_slot] ?? 1;
+                    const weatherFactor = opts.weather_factor ?? 0;
+                    const mult = (1 + dayFactor) * mealFactor * (1 + weatherFactor);
+                    const suggested = Math.max(50, Math.round(base * mult));
+                    const confidence = 0.82;
+                    const factors = [];
+                    if (dayFactor) factors.push({ label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dow], delta_pct: Math.round(dayFactor * 100) });
+                    if (mealFactor !== 1) factors.push({ label: `${meal_slot} baseline`, delta_pct: Math.round((mealFactor - 1) * 100) });
+                    if (weatherFactor) factors.push({ label: 'Weather', delta_pct: Math.round(weatherFactor * 100) });
+                    if (!factors.length) factors.push({ label: 'Rolling 7-day avg', delta_pct: 0 });
+                    return { suggested_headcount: suggested, base_headcount: base, confidence, factors };
+                }
+            );
         },
         async wasteRisk(institute_id, plan_date, meal_slot, planned, menu) {
-            let plans = [];
-            try {
-                plans = (await api.getMealPlans(institute_id)) || [];
-            } catch { }
-            const withPrep = plans.filter(p => p.prepared_count);
-            const prepAvg = withPrep.length
-                ? withPrep.reduce((s, p) => s + (p.prepared_count || 0), 0) / withPrep.length
-                : (planned || 0);
-            const delta = Math.abs((planned || 0) - prepAvg) / Math.max(1, prepAvg);
-            const perishAvg = menu?.length
-                ? menu.reduce((s, m) => s + (m.perishability ?? 0.4), 0) / menu.length
-                : 0.4;
-            const historic = plans
-                .filter(p => p.variance_pct != null)
-                .slice(0, 7)
-                .map(p => Math.max(0, p.variance_pct || 0));
-            const wasteRate = historic.length
-                ? (historic.reduce((s, v) => s + v, 0) / historic.length / 100)
-                : 0.12;
-            const score = clamp(delta * 45 + perishAvg * 35 + wasteRate * 100 * 0.20, 0, 100);
-            return Math.round(score);
+            return apiOr(
+                async () => {
+                    const r = await fetchJson('/api/agents/waste-risk', 'POST', {
+                        institute_id, date: plan_date, meal_slot,
+                        planned_headcount: planned || 0, menu_items: menu || []
+                    });
+                    return typeof r?.waste_risk_score === 'number' ? r.waste_risk_score : null;
+                },
+                async () => {
+                    let plans = [];
+                    try {
+                        plans = (await api.getMealPlans(institute_id)) || [];
+                    } catch { }
+                    const withPrep = plans.filter(p => p.prepared_count);
+                    const prepAvg = withPrep.length
+                        ? withPrep.reduce((s, p) => s + (p.prepared_count || 0), 0) / withPrep.length
+                        : (planned || 0);
+                    const delta = Math.abs((planned || 0) - prepAvg) / Math.max(1, prepAvg);
+                    const perishAvg = menu?.length
+                        ? menu.reduce((s, m) => s + (m.perishability ?? 0.4), 0) / menu.length
+                        : 0.4;
+                    const historic = plans
+                        .filter(p => p.variance_pct != null)
+                        .slice(0, 7)
+                        .map(p => Math.max(0, p.variance_pct || 0));
+                    const wasteRate = historic.length
+                        ? (historic.reduce((s, v) => s + v, 0) / historic.length / 100)
+                        : 0.12;
+                    const score = clamp(delta * 45 + perishAvg * 35 + wasteRate * 100 * 0.20, 0, 100);
+                    return Math.round(score);
+                }
+            );
         },
         suggestMenu(inventory, count = 4) {
-            const inv = new Map((inventory || []).map(i => [(i.name || '').toLowerCase(), i]));
-            return MENU_LIBRARY.map(item => {
-                const have = inv.get(item.name.toLowerCase());
-                const reuseScore = have ? 1 : 0;
-                const costScore = 1 - clamp(item.cost_inr / 80, 0, 1);
-                const perfScore = 1 - item.perishability;
-                return { ...item, score: Math.round((reuseScore * 0.5 + costScore * 0.3 + perfScore * 0.2) * 100) / 100, reuse: !!have };
-            }).sort((a, b) => b.score - a.score).slice(0, count);
+            return localMenuSuggest(inventory, count);
+        },
+        async suggestMenuAsync(inventory, count = 4) {
+            return apiOr(
+                () => fetchJson('/api/agents/menu-suggest', 'POST', { inventory: inventory || [], count }),
+                async () => localMenuSuggest(inventory, count)
+            );
         },
         anomaly(planned, suggested) {
             if (!suggested) return null;
@@ -324,44 +362,106 @@
         },
 
         async saveMealPlan(plan) {
-            if (MODE === 'api') return fetchJson('/api/institutional/meal-plans', 'POST', plan);
-            plan.id = plan.id || newId('PLAN');
-            plan.created_at = plan.created_at || Date.now();
-            plan.updated_at = Date.now();
-            plan.status = plan.status || 'DRAFT';
-            if (plan.status === 'PUBLISHED' && !plan.published_at) plan.published_at = Date.now();
-            await tx(STORES.meal_plans, 'readwrite', s => s.put(plan));
-            broadcast('bytetobite:meal-plans-changed');
-            return plan;
+            return apiOr(
+                async () => {
+                    const saved = await fetchJson('/api/institutional/meal-plans', 'POST', plan);
+                    try { await tx(STORES.meal_plans, 'readwrite', s => s.put(saved)); } catch {}
+                    broadcast('bytetobite:meal-plans-changed');
+                    return saved;
+                },
+                async () => {
+                    plan.id = plan.id || newId('PLAN');
+                    plan.created_at = plan.created_at || Date.now();
+                    plan.updated_at = Date.now();
+                    plan.status = plan.status || 'DRAFT';
+                    if (plan.status === 'PUBLISHED' && !plan.published_at) plan.published_at = Date.now();
+                    await tx(STORES.meal_plans, 'readwrite', s => s.put(plan));
+                    broadcast('bytetobite:meal-plans-changed');
+                    return plan;
+                }
+            );
         },
         async getMealPlans(institute_id) {
-            if (MODE === 'api') return fetchJson(`/api/institutional/meal-plans?institute=${encodeURIComponent(institute_id)}`);
-            const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
-            const all = await reqToPromise(t.objectStore(STORES.meal_plans).index('institute_id').getAll(institute_id));
-            return all.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+            return apiOr(
+                () => fetchJson(`/api/institutional/meal-plans?institute=${encodeURIComponent(institute_id)}`),
+                async () => {
+                    const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
+                    const all = await reqToPromise(t.objectStore(STORES.meal_plans).index('institute_id').getAll(institute_id));
+                    return all.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+                }
+            );
         },
         async getMealPlan(id) {
-            if (MODE === 'api') return fetchJson(`/api/institutional/meal-plans/${encodeURIComponent(id)}`);
-            const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
-            return reqToPromise(t.objectStore(STORES.meal_plans).get(id));
+            return apiOr(
+                () => fetchJson(`/api/institutional/meal-plans/${encodeURIComponent(id)}`),
+                async () => {
+                    const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
+                    return reqToPromise(t.objectStore(STORES.meal_plans).get(id));
+                }
+            );
         },
         async getMealPlanFor(institute_id, plan_date, meal_slot) {
-            if (MODE === 'api') return fetchJson(`/api/institutional/meal-plans?institute=${encodeURIComponent(institute_id)}&date=${encodeURIComponent(plan_date)}&slot=${encodeURIComponent(meal_slot)}`);
-            const plans = await api.getMealPlans(institute_id);
-            return plans.find(p => p.date === plan_date && p.meal_slot === meal_slot) || null;
+            if (MODE === 'api' || MODE === 'auto') {
+                try {
+                    const remote = await fetchJson(`/api/institutional/meal-plans?institute=${encodeURIComponent(institute_id)}&date=${encodeURIComponent(plan_date)}&slot=${encodeURIComponent(meal_slot)}`);
+                    if (remote) return remote;
+                    if (MODE === 'api') return null;
+                } catch (err) {
+                    console.warn('[InstitutionalAPI] Backend getMealPlanFor unreachable, using local DB:', err.message);
+                }
+            }
+            const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
+            const plans = await reqToPromise(t.objectStore(STORES.meal_plans).index('institute_id').getAll(institute_id));
+            return plans.find(p => (p.date === plan_date || p.plan_date === plan_date) && p.meal_slot === meal_slot) || null;
         },
         async publishMealPlan(id) {
-            if (MODE === 'api') return fetchJson(`/api/institutional/meal-plans/${id}/publish`, 'POST');
-            const plan = await api.getMealPlan(id);
-            if (!plan) throw new Error('Not found');
-            plan.status = 'PUBLISHED'; plan.published_at = Date.now(); plan.updated_at = Date.now();
-            await tx(STORES.meal_plans, 'readwrite', s => s.put(plan));
-            broadcast('bytetobite:meal-plans-changed');
-            return plan;
+            return apiOr(
+                async () => {
+                    const pub = await fetchJson(`/api/institutional/meal-plans/${encodeURIComponent(id)}/publish`, 'POST');
+                    try { await tx(STORES.meal_plans, 'readwrite', s => s.put(pub)); } catch {}
+                    broadcast('bytetobite:meal-plans-changed');
+                    return pub;
+                },
+                async () => {
+                    const db = await open(); const t = db.transaction(STORES.meal_plans, 'readonly');
+                    const plan = await reqToPromise(t.objectStore(STORES.meal_plans).get(id));
+                    if (!plan) throw new Error('Not found');
+                    plan.status = 'PUBLISHED'; plan.published_at = Date.now(); plan.updated_at = Date.now();
+                    await tx(STORES.meal_plans, 'readwrite', s => s.put(plan));
+                    broadcast('bytetobite:meal-plans-changed');
+                    return plan;
+                }
+            );
         },
         async getMealPlanVariance(institute_id, days = 7) {
-            if (MODE === 'api') return fetchJson(`/api/institutional/meal-plans/variance?institute=${encodeURIComponent(institute_id)}&days=${days}`);
-            return [];
+            return apiOr(
+                () => fetchJson(`/api/institutional/meal-plans/variance?institute=${encodeURIComponent(institute_id)}&days=${days}`),
+                async () => {
+                    const db = await open();
+                    const pTx = db.transaction([STORES.meal_plans, STORES.meal_preps, STORES.plate_tallies], 'readonly');
+                    const [plans, preps, tallies] = await Promise.all([
+                        reqToPromise(pTx.objectStore(STORES.meal_plans).index('institute_id').getAll(institute_id)),
+                        reqToPromise(pTx.objectStore(STORES.meal_preps).index('institute_id').getAll(institute_id)),
+                        reqToPromise(pTx.objectStore(STORES.plate_tallies).index('institute_id').getAll(institute_id)),
+                    ]);
+                    return plans
+                        .sort((a, b) => String(b.date || b.plan_date || '').localeCompare(String(a.date || a.plan_date || '')))
+                        .slice(0, days * 4)
+                        .map(p => {
+                            const prepIds = new Set(preps.filter(pr => pr.plan_id === p.id).map(pr => pr.id));
+                            const latestTally = tallies
+                                .filter(t => prepIds.has(t.prep_id))
+                                .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))[0];
+                            const planned = p.predicted_demand || 0;
+                            const served = latestTally ? (latestTally.served_count || 0) : 0;
+                            const waste = (planned && served) ? Math.round(Math.max(0, (planned - served) / planned * 100)) : null;
+                            return {
+                                id: p.id, date: p.date || p.plan_date || '',
+                                meal_slot: p.meal_slot, planned, served, waste_pct: waste, status: p.status
+                            };
+                        });
+                }
+            );
         },
 
         async saveMealPrep(prep) {
@@ -482,16 +582,26 @@
         },
 
         subscribe(callback) {
-            if (MODE === 'api') {
+            if (MODE === 'api' || (MODE === 'auto' && backendOnline)) {
                 wsSubscribers.add(callback); if (!ws) openWs();
-                return () => wsSubscribers.delete(callback);
+                const events = [
+                    'bytetobite:institutes-changed', 'bytetobite:session-changed', 'bytetobite:ngos-changed',
+                    'bytetobite:meal-plans-changed', 'bytetobite:meal-preps-changed', 'bytetobite:tallies-changed',
+                    'bytetobite:thermal-changed', 'bytetobite:dispatches-changed', 'bytetobite:esg-changed', 'storage',
+                ];
+                const handler = (e) => callback(e?.type || 'sync');
+                events.forEach(ev => window.addEventListener(ev, handler));
+                return () => {
+                    wsSubscribers.delete(callback);
+                    events.forEach(ev => window.removeEventListener(ev, handler));
+                };
             }
             const events = [
                 'bytetobite:institutes-changed', 'bytetobite:session-changed', 'bytetobite:ngos-changed',
                 'bytetobite:meal-plans-changed', 'bytetobite:meal-preps-changed', 'bytetobite:tallies-changed',
                 'bytetobite:thermal-changed', 'bytetobite:dispatches-changed', 'bytetobite:esg-changed', 'storage',
             ];
-            const handler = () => callback();
+            const handler = (e) => callback(e?.type || 'sync');
             events.forEach(e => window.addEventListener(e, handler));
             return () => events.forEach(e => window.removeEventListener(e, handler));
         },
@@ -604,11 +714,14 @@
     async function fetchJson(path, method = 'GET', body) {
         const res = await fetch(`${API_BASE}${path}`, {
             method,
-            signal: method === 'GET' ? AbortSignal.timeout(2500) : undefined,
+            signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+                ? AbortSignal.timeout(method === 'GET' ? 2500 : 4000)
+                : undefined,
             headers: { 'Content-Type': 'application/json', ...authHeader() },
             body: body != null ? JSON.stringify(body) : undefined,
         });
         if (!res.ok) { let d = res.statusText; try { const j = await res.json(); d = j.detail || d; } catch { } throw new Error(`${res.status} ${d}`); }
+        backendOnline = true;
         if (res.status === 204) return null;
         return res.json();
     }

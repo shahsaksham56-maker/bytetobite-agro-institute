@@ -1,1616 +1,1285 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ByteToBite — Node 01 · Kitchen Planning</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
-
-    <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        html,
-        body {
-            font-family: 'Inter', sans-serif;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            background-color: #000;
-            color: #fff;
-            overflow-x: hidden;
-            min-height: 100%;
-        }
-
-        /* ─── Liquid Glass — exact VEX recipe ─── */
-        .liquid-glass {
-            background: rgba(0, 0, 0, 0.4);
-            background-blend-mode: luminosity;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            border: none;
-            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .liquid-glass::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            padding: 1.4px;
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 20%,
-                    rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 60%,
-                    rgba(255, 255, 255, 0.1) 80%, rgba(255, 255, 255, 0.3) 100%);
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        .liquid-glass>* {
-            position: relative;
-            z-index: 2;
-        }
-
-        .liquid-glass-soft {
-            background: rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .liquid-glass-soft::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            padding: 1px;
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 40%,
-                    rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.18) 100%);
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        .liquid-glass-soft>* {
-            position: relative;
-            z-index: 2;
-        }
-
-        /* ─── Character cascade — VEX pattern ─── */
-        .char {
-            display: inline-block;
-            opacity: 0;
-            transform: translateX(-18px);
-            transition: opacity 500ms ease-out, transform 500ms ease-out;
-        }
-
-        .char.visible {
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        .char-space {
-            display: inline-block;
-        }
-
-        /* ─── FadeIn — VEX pattern ─── */
-        .fade-in {
-            opacity: 0;
-            transition: opacity 1000ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .fade-in.visible {
-            opacity: 1;
-        }
-
-        /* ─── Count-up ─── */
-        .count-up {
-            font-variant-numeric: tabular-nums;
-            transition: color 400ms ease;
-        }
-
-        .count-up.flash {
-            color: #FF724C;
-        }
-
-        /* ─── Inputs ─── */
-        .field {
-            width: 100%;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 10px;
-            padding: 10px 13px;
-            color: #fff;
-            font-size: 13.5px;
-            outline: none;
-            transition: border-color 0.2s, background 0.2s;
-            font-family: inherit;
-            color-scheme: dark;
-        }
-
-        .field:focus {
-            border-color: rgba(255, 255, 255, 0.35);
-            background: rgba(0, 0, 0, 0.55);
-        }
-
-        .field:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .field-label {
-            display: block;
-            font-size: 10.5px;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.55);
-            text-transform: uppercase;
-            letter-spacing: 0.14em;
-            margin-bottom: 8px;
-        }
-
-        input::placeholder {
-            color: rgba(255, 255, 255, 0.28);
-        }
-
-        /* ─── Buttons ─── */
-        .btn-primary {
-            background: #fff;
-            color: #000;
-            font-weight: 500;
-            border-radius: 10px;
-            padding: 11px 22px;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 13.5px;
-            font-family: inherit;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-primary:hover {
-            background: #f0f0f0;
-        }
-
-        .btn-primary:active {
-            transform: translateY(1px);
-        }
-
-        .btn-primary:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        .btn-primary .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 999px;
-            background: #FF724C;
-        }
-
-        .btn-ghost {
-            background: transparent;
-            color: #fff;
-            font-weight: 500;
-            border-radius: 10px;
-            padding: 10px 18px;
-            border: 1px solid rgba(255, 255, 255, 0.20);
-            cursor: pointer;
-            transition: all 0.25s ease;
-            font-size: 13px;
-            font-family: inherit;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-        }
-
-        .btn-ghost:hover {
-            background: #fff;
-            color: #000;
-            border-color: #fff;
-        }
-
-        .btn-ghost:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        .btn-ghost:disabled:hover {
-            background: transparent;
-            color: #fff;
-            border-color: rgba(255, 255, 255, 0.20);
-        }
-
-        /* ─── Chips ─── */
-        .chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 11px;
-            border-radius: 999px;
-            font-size: 10.5px;
-            font-weight: 500;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            border: 1px solid;
-        }
-
-        .chip-live {
-            background: rgba(94, 234, 212, 0.10);
-            color: #5EEAD4;
-            border-color: rgba(94, 234, 212, 0.30);
-        }
-
-        .chip-warm {
-            background: rgba(252, 211, 77, 0.10);
-            color: #FCD34D;
-            border-color: rgba(252, 211, 77, 0.30);
-        }
-
-        .chip-accent {
-            background: rgba(255, 114, 76, 0.10);
-            color: #FF724C;
-            border-color: rgba(255, 114, 76, 0.30);
-        }
-
-        .chip-muted {
-            background: rgba(255, 255, 255, 0.06);
-            color: rgba(255, 255, 255, 0.6);
-            border-color: rgba(255, 255, 255, 0.14);
-        }
-
-        .chip-danger {
-            background: rgba(248, 113, 113, 0.10);
-            color: #F87171;
-            border-color: rgba(248, 113, 113, 0.30);
-        }
-
-        @keyframes pulse-dot {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.3;
-            }
-        }
-
-        .pulse-dot {
-            animation: pulse-dot 1.8s ease-in-out infinite;
-        }
-
-        /* ─── Day pills ─── */
-        .day-pill {
-            flex: 1;
-            min-width: 56px;
-            padding: 9px 4px;
-            border-radius: 10px;
-            text-align: center;
-            cursor: pointer;
-            border: 1px solid rgba(255, 255, 255, 0.10);
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            transition: all 0.2s ease;
-            user-select: none;
-        }
-
-        .day-pill:hover {
-            background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(255, 255, 255, 0.2);
-        }
-
-        .day-pill.active {
-            background: #fff;
-            border-color: #fff;
-        }
-
-        .day-pill.active .dow {
-            color: rgba(0, 0, 0, 0.55);
-        }
-
-        .day-pill.active .dnum {
-            color: #000;
-        }
-
-        .day-pill .dow {
-            font-size: 9px;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: rgba(255, 255, 255, 0.5);
-        }
-
-        .day-pill .dnum {
-            font-size: 19px;
-            color: #fff;
-            line-height: 1.1;
-            margin-top: 3px;
-            font-weight: 400;
-        }
-
-        /* ─── Meal tabs ─── */
-        .meal-tab {
-            padding: 9px 15px;
-            border-radius: 10px;
-            font-size: 12.5px;
-            font-weight: 500;
-            cursor: pointer;
-            user-select: none;
-            border: 1px solid rgba(255, 255, 255, 0.10);
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            color: rgba(255, 255, 255, 0.7);
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-        .meal-tab:hover {
-            background: rgba(255, 255, 255, 0.06);
-            color: #fff;
-        }
-
-        .meal-tab.active {
-            background: #fff;
-            border-color: #fff;
-            color: #000;
-        }
-
-        /* ─── Menu rows ─── */
-        .menu-row {
-            display: grid;
-            grid-template-columns: 1fr 82px 118px 30px;
-            gap: 8px;
-            align-items: center;
-            padding: 9px 12px;
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            margin-bottom: 6px;
-            transition: border-color 0.2s;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-        }
-
-        .menu-row:hover {
-            border-color: rgba(255, 255, 255, 0.18);
-        }
-
-        .menu-row input,
-        .menu-row select {
-            background: transparent;
-            border: none;
-            outline: none;
-            color: #fff;
-            font-size: 13px;
-            font-family: inherit;
-            width: 100%;
-        }
-
-        .menu-row select {
-            color-scheme: dark;
-        }
-
-        .menu-row input::placeholder {
-            color: rgba(255, 255, 255, 0.25);
-        }
-
-        .menu-row .remove-btn {
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.10);
-            color: rgba(255, 255, 255, 0.55);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.15s ease;
-        }
-
-        .menu-row .remove-btn:hover {
-            background: rgba(248, 113, 113, 0.15);
-            border-color: rgba(248, 113, 113, 0.4);
-            color: #F87171;
-        }
-
-        /* ─── Risk gauge ─── */
-        .risk-gauge {
-            height: 4px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
-            overflow: hidden;
-        }
-
-        .risk-fill {
-            height: 100%;
-            border-radius: 999px;
-            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s;
-        }
-
-        /* ─── Factor chips ─── */
-        .factor-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 10.5px;
-            font-weight: 500;
-            background: rgba(94, 234, 212, 0.10);
-            color: #5EEAD4;
-            border: 1px solid rgba(94, 234, 212, 0.25);
-        }
-
-        .factor-chip.neg {
-            background: rgba(252, 211, 77, 0.10);
-            color: #FCD34D;
-            border-color: rgba(252, 211, 77, 0.25);
-        }
-
-        /* ─── Activity feed ─── */
-        .activity-item {
-            display: flex;
-            gap: 10px;
-            padding: 9px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            font-size: 11.5px;
-            color: rgba(255, 255, 255, 0.6);
-        }
-
-        .activity-item:last-child {
-            border-bottom: none;
-        }
-
-        .activity-time {
-            color: rgba(255, 255, 255, 0.35);
-            flex-shrink: 0;
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* ─── Variance table ─── */
-        .var-row {
-            display: grid;
-            grid-template-columns: 92px 66px 1fr 74px 74px 64px;
-            gap: 12px;
-            padding: 11px 20px;
-            font-size: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            align-items: center;
-        }
-
-        .var-row:last-child {
-            border-bottom: none;
-        }
-
-        .var-head {
-            font-size: 9.5px;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: rgba(255, 255, 255, 0.4);
-            font-weight: 500;
-            padding: 10px 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        /* ─── Suggestion buttons ─── */
-        .suggestion-btn {
-            width: 100%;
-            text-align: left;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            padding: 10px 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-        }
-
-        .suggestion-btn:hover {
-            background: rgba(255, 255, 255, 0.06);
-            border-color: rgba(94, 234, 212, 0.35);
-        }
-
-        /* ─── Toast ─── */
-        @keyframes toastIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px) scale(0.96);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        .toast-item {
-            animation: toastIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-
-        /* ─── Headcount ─── */
-        .headcount-input {
-            width: 100%;
-            background: transparent;
-            border: none;
-            outline: none;
-            font-size: clamp(52px, 7vw, 84px);
-            line-height: 1;
-            color: #fff;
-            letter-spacing: -0.045em;
-            padding: 0;
-            font-weight: 300;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .headcount-input::-webkit-outer-spin-button,
-        .headcount-input::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .headcount-input[type=number] {
-            -moz-appearance: textfield;
-        }
-
-        /* ─── Anomaly ─── */
-        @keyframes anomalyIn {
-            from {
-                opacity: 0;
-                transform: translateY(-6px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .anomaly-enter {
-            animation: anomalyIn 0.3s ease-out both;
-        }
-
-        /* ─── Layout ─── */
-        .node-layout {
-            display: grid;
-            grid-template-columns: 224px 1fr 320px;
-            gap: 14px;
-            align-items: start;
-        }
-
-        @media (max-width: 1180px) {
-            .node-layout {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.12);
-            border-radius: 999px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.22);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ByteToBite — Node 01 · Kitchen Planning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184711_d059fa76-242b-4d56-897a-73776729d4f7.mp4" as="video" type="video/mp4" crossorigin>
+<style>
+:root{
+  --stage:#0a0c10;
+  --white:#ffffff;
+  --cream:#ffffff;
+  --muted:#cbd5e1;
+  --theme-accent:#facc15;
+  --theme-bright:#fde047;
+  --theme-deep:#ca8a04;
+  --theme-ink:#111827;
+  --theme-glow:rgba(250,204,21,.24);
+  --good:#22c55e;
+  --warn:#facc15;
+  --bad:#ef4444;
+  --u:min(calc(100vw / 1440), calc(100vh / 810));
+  --script:'Kaushan Script', cursive;
+  --serif:'Playfair Display', Georgia, serif;
+  --caps:'Montserrat', Arial, sans-serif;
+  --sans:'Plus Jakarta Sans', Arial, sans-serif;
+  --ease-scroll:cubic-bezier(.65,0,.35,1);
+}
+body[data-theme="yellow"]{
+  --theme-accent:#facc15;--theme-bright:#fde047;--theme-deep:#ca8a04;--theme-ink:#111827;--theme-glow:rgba(250,204,21,.26);
+}
+body[data-theme="green"]{
+  --theme-accent:#22c55e;--theme-bright:#4ade80;--theme-deep:#15803d;--theme-ink:#052e16;--theme-glow:rgba(34,197,94,.26);
+}
+body[data-theme="blue"]{
+  --theme-accent:#3b82f6;--theme-bright:#60a5fa;--theme-deep:#1d4ed8;--theme-ink:#ffffff;--theme-glow:rgba(59,130,246,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--stage);color:var(--white)}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+input,select{color-scheme:dark}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;left:0;right:0;top:0;z-index:20;height:calc(174*var(--u));pointer-events:none}
+.nav > *{pointer-events:auto}
+.bar{
+  position:absolute;left:calc(38*var(--u));right:calc(38*var(--u));top:0;height:calc(92*var(--u));
+  display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.26)
+}
+.word{
+  font-family:var(--serif);font-weight:800;font-size:calc(27*var(--u));
+  letter-spacing:.18em;margin-left:calc(24*var(--u));white-space:nowrap;text-decoration:none;color:var(--white)
+}
+.links{position:absolute;left:calc(470*var(--u));display:flex;gap:calc(48*var(--u))}
+.links a{
+  font-family:var(--caps);font-weight:700;font-size:calc(13.5*var(--u));letter-spacing:.14em;
+  color:var(--white);text-decoration:none;position:relative;padding:calc(8*var(--u)) 0;opacity:.82;
+  transition:opacity .25s,color .35s;white-space:nowrap
+}
+.links a:hover,.links a.on{opacity:1}
+.links a.on::after{
+  content:"";position:absolute;left:0;right:0;bottom:calc(-6*var(--u));height:3px;
+  background:var(--theme-accent);border-radius:999px;transition:background .4s
+}
+.nav-right{
+  position:absolute;right:calc(18*var(--u));display:flex;align-items:center;gap:calc(16*var(--u))
+}
+.inst-meta{
+  display:flex;align-items:center;gap:calc(10*var(--u));
+  font-family:var(--caps);font-weight:600;font-size:calc(11*var(--u));letter-spacing:.12em;color:rgba(255,255,255,.85);
+  white-space:nowrap
+}
+.inst-meta .dot{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:999px;background:var(--theme-accent);transition:background .4s}
+.bag{width:calc(34*var(--u));height:calc(36*var(--u));display:grid;place-items:center;position:relative}
+.bag svg{width:100%;height:100%;display:block}
+.bag .badge{
+  position:absolute;top:calc(-3*var(--u));right:calc(-5*var(--u));
+  min-width:calc(19*var(--u));height:calc(19*var(--u));padding:0 calc(5*var(--u));
+  border-radius:999px;background:var(--theme-accent);color:var(--theme-ink);font-size:calc(10.5*var(--u));
+  font-weight:800;display:grid;place-items:center;transition:background .4s,color .4s
+}
+.tabs{
+  position:absolute;left:0;right:0;top:calc(116*var(--u));
+  display:flex;justify-content:center;align-items:center;gap:calc(44*var(--u))
+}
+.tabs button{
+  font-family:var(--caps);font-weight:700;font-size:calc(14*var(--u));letter-spacing:.14em;
+  color:rgba(255,255,255,.65);position:relative;padding:calc(6*var(--u)) calc(4*var(--u));transition:color .35s;white-space:nowrap
+}
+.tabs button.on{color:var(--theme-bright)}
+.tabs i{width:1px;height:calc(18*var(--u));background:rgba(255,255,255,.4)}
+.tabs .line{
+  position:absolute;top:calc(36*var(--u));height:3px;background:var(--theme-accent);border-radius:999px;left:0;width:0;
+  transition:transform .55s cubic-bezier(.65,0,.35,1), width .55s cubic-bezier(.65,0,.35,1), background .4s
+}
+
+/* ---------- sections ---------- */
+.track{position:fixed;inset:0;will-change:transform;transition:transform .8s var(--ease-scroll)}
+.sec{position:absolute;left:0;width:100%;height:100vh;overflow:hidden;background:var(--stage)}
+.sec:nth-of-type(1){top:0}
+.sec:nth-of-type(2){top:100vh}
+.sec:nth-of-type(3){top:200vh}
+.s1{--sec-accent:#facc15;--sec-bright:#fde047;--sec-deep:#ca8a04;--sec-ink:#111827;--sec-glow:rgba(250,204,21,.28)}
+.s2{--sec-accent:#22c55e;--sec-bright:#4ade80;--sec-deep:#15803d;--sec-ink:#052e16;--sec-glow:rgba(34,197,94,.28)}
+.s3{--sec-accent:#3b82f6;--sec-bright:#60a5fa;--sec-deep:#1d4ed8;--sec-ink:#ffffff;--sec-glow:rgba(59,130,246,.3)}
+.media{position:absolute;inset:0}
+.media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.media video{opacity:0}
+.media.playing video,.media.done video{opacity:1}
+.media .end{opacity:0}
+.media.done .end{opacity:1}
+.sec::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(62% 72% at 86% 18%, var(--sec-glow), transparent 72%)
+}
+.sec::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(10,12,16,.84) 0%,rgba(10,12,16,.24) 24%,rgba(10,12,16,0) 38%),
+    linear-gradient(90deg,rgba(10,12,16,.93) 0%,rgba(10,12,16,.80) 46%,rgba(10,12,16,.20) 74%,rgba(10,12,16,0) 100%)
+}
+.s2::after{
+  background:
+    linear-gradient(180deg,rgba(4,20,13,.86) 0%,rgba(4,20,13,.26) 24%,rgba(4,20,13,0) 38%),
+    linear-gradient(90deg,rgba(4,20,13,.92) 0%,rgba(5,26,17,.80) 48%,rgba(5,26,17,.22) 76%,rgba(5,26,17,0) 100%)
+}
+.s3::after{
+  background:
+    linear-gradient(180deg,rgba(6,14,32,.88) 0%,rgba(6,14,32,.26) 24%,rgba(6,14,32,0) 38%),
+    linear-gradient(90deg,rgba(6,14,32,.93) 0%,rgba(8,18,42,.80) 48%,rgba(8,18,42,.22) 76%,rgba(8,18,42,0) 100%)
+}
+.copy{position:absolute;z-index:3;left:calc(72*var(--u));width:calc(720*var(--u))}
+.copy > *{opacity:0}
+.sec.shown .copy > *{opacity:1;transition:opacity .35s ease-out}
+.sec.shown .copy > *:nth-child(2){transition-delay:.05s}
+.sec.shown .copy > *:nth-child(n+3){transition-delay:.09s}
+.s1 .copy{top:calc(174*var(--u))}
+.s2 .copy{top:calc(172*var(--u));width:calc(810*var(--u))}
+.s3 .copy{top:calc(172*var(--u));width:calc(860*var(--u))}
+
+.readonly-banner{
+  margin-bottom:calc(8*var(--u));padding:calc(7*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));
+  border:1.5px solid #facc15;background:rgba(250,204,21,.16);color:#fef08a;font-size:calc(12*var(--u));font-weight:700
+}
+.eyebrow{
+  display:flex;align-items:center;flex-wrap:wrap;gap:calc(10*var(--u));
+  font-family:var(--caps);font-weight:700;font-size:calc(11*var(--u));letter-spacing:.14em;color:rgba(255,255,255,.86);
+  margin-bottom:calc(8*var(--u));text-transform:uppercase
+}
+.pill-status{
+  padding:calc(4*var(--u)) calc(12*var(--u));border-radius:999px;
+  border:1.5px solid var(--white);background:rgba(255,255,255,.12);color:var(--white);font-size:calc(10.5*var(--u));font-weight:700
+}
+.pill-status.published{border-color:var(--sec-bright);background:var(--sec-accent);color:var(--sec-ink)}
+.pill-status.completed{border-color:#fde047;color:#fde047}
+.title{
+  font-family:var(--sans);font-weight:800;font-size:calc(54*var(--u));line-height:.98;
+  letter-spacing:-.025em;color:var(--white)
+}
+.title .script-word{
+  font-family:var(--script);font-weight:400;font-size:calc(66*var(--u));line-height:1.05;
+  letter-spacing:.01em;display:block;color:var(--sec-bright);
+  text-shadow:0 8px 28px rgba(0,0,0,.45);margin-top:calc(2*var(--u))
+}
+.desc{font-family:var(--sans);font-weight:500;font-size:calc(16*var(--u));color:rgba(255,255,255,.9);margin-top:calc(10*var(--u));line-height:1.42}
+
+/* ---------- day strip & slot opts (Page 1: White & Yellow) ---------- */
+.controls-bar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:calc(12*var(--u));margin-top:calc(16*var(--u))
+}
+.day-strip{display:flex;gap:calc(6*var(--u))}
+.day-pill{
+  width:calc(50*var(--u));height:calc(52*var(--u));border:1.5px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.08);color:var(--white);
+  border-radius:calc(10*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:background .2s,color .2s,border-color .2s,transform .15s
+}
+.day-pill:hover{border-color:var(--sec-bright);background:rgba(255,255,255,.18)}
+.day-pill.active{background:var(--white);color:#111827;border-color:var(--sec-accent);box-shadow:0 0 0 2px var(--sec-accent)}
+.day-pill .dow{font-family:var(--caps);font-weight:700;font-size:calc(9*var(--u));letter-spacing:.1em;opacity:.78;text-transform:uppercase}
+.day-pill .dnum{font-family:var(--serif);font-weight:700;font-size:calc(17*var(--u));margin-top:calc(1*var(--u))}
+.date-input{
+  height:calc(52*var(--u));padding:0 calc(12*var(--u));border:1.5px solid rgba(255,255,255,.45);
+  border-radius:calc(10*var(--u));background:rgba(255,255,255,.95);color:#111827;
+  font-weight:700;font-size:calc(13*var(--u));outline:none;color-scheme:light
+}
+.opts{
+  display:flex;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);
+  border-radius:calc(10*var(--u));overflow:hidden;width:max-content
+}
+.opts button{
+  height:calc(52*var(--u));padding:0 calc(20*var(--u));font-family:var(--sans);font-weight:700;font-size:calc(14*var(--u));
+  color:var(--white);border-left:1px solid rgba(255,255,255,.35);transition:background .25s,color .25s
+}
+.opts button:first-child{border-left:0}
+.opts button.on{background:var(--sec-accent);color:#111827}
+
+/* ---------- headcount & actions ---------- */
+.hc-wrap{
+  display:flex;align-items:baseline;gap:calc(16*var(--u));margin-top:calc(16*var(--u));flex-wrap:wrap
+}
+.price-input{
+  font-family:var(--serif);font-weight:800;font-size:calc(60*var(--u));line-height:1;
+  color:var(--white);width:calc(210*var(--u));background:transparent;border-bottom:2px solid rgba(255,255,255,.45);
+  outline:none;font-variant-numeric:tabular-nums;padding-bottom:calc(4*var(--u))
+}
+.price-input:focus{border-bottom-color:var(--sec-accent)}
+.price-input::-webkit-outer-spin-button,.price-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.price-input[type=number]{-moz-appearance:textfield}
+.hc-unit{font-family:var(--script);font-size:calc(28*var(--u));color:var(--sec-bright)}
+.agent-hint{font-size:calc(14*var(--u));color:rgba(255,255,255,.86);margin-top:calc(8*var(--u))}
+.agent-hint strong{color:var(--sec-bright);font-weight:700}
+.factor-row{display:flex;flex-wrap:wrap;gap:calc(8*var(--u));margin-top:calc(10*var(--u))}
+.factor-chip{
+  font-family:var(--caps);font-weight:700;font-size:calc(10*var(--u));letter-spacing:.08em;
+  padding:calc(5*var(--u)) calc(12*var(--u));border-radius:999px;
+  border:1.5px solid var(--sec-bright);background:rgba(255,255,255,.94);color:#111827
+}
+.factor-chip.neg{border-color:#facc15;background:rgba(250,204,21,.18);color:#fef08a}
+.anomaly-box{
+  margin-top:calc(10*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:calc(10*var(--u));
+  border:1.5px solid #facc15;background:rgba(255,255,255,.96);font-weight:700;font-size:calc(13*var(--u));color:#92400e
+}
+.anomaly-box.high{border-color:#ef4444;color:#b91c1c}
+
+.row{display:flex;gap:calc(14*var(--u));margin-top:calc(18*var(--u));align-items:center;flex-wrap:wrap}
+.step{
+  display:flex;align-items:center;justify-content:space-between;width:calc(168*var(--u));height:calc(56*var(--u));
+  border:1.5px solid rgba(255,255,255,.65);background:rgba(255,255,255,.12);border-radius:calc(12*var(--u));padding:0 calc(18*var(--u));
+  font-family:var(--sans);font-weight:800;font-size:calc(17*var(--u));color:var(--white)
+}
+.step button{width:calc(28*var(--u));height:calc(28*var(--u));display:grid;place-items:center;border-radius:6px;transition:background .15s}
+.step button:hover{background:rgba(250,204,21,.28)}
+.step svg{width:calc(16*var(--u));height:calc(16*var(--u))}
+.add{
+  height:calc(56*var(--u));padding:0 calc(28*var(--u));min-width:calc(190*var(--u));
+  border-radius:calc(12*var(--u));background:var(--sec-accent);color:var(--sec-ink);
+  font-family:var(--sans);font-weight:800;font-size:calc(16*var(--u));letter-spacing:.01em;
+  box-shadow:0 10px 28px rgba(0,0,0,.32);transition:transform .2s,opacity .2s,filter .2s
+}
+.add:hover{filter:brightness(1.06)}
+.add:active{transform:scale(.97)}
+.add:disabled,.btn-outline:disabled{opacity:.45;cursor:not-allowed}
+.btn-outline{
+  height:calc(56*var(--u));padding:0 calc(22*var(--u));border-radius:calc(12*var(--u));
+  border:1.5px solid var(--white);background:var(--white);color:#111827;
+  font-family:var(--sans);font-weight:700;font-size:calc(15*var(--u));transition:transform .2s,background .2s;
+  text-decoration:none;display:inline-flex;align-items:center;justify-content:center
+}
+.btn-outline:hover{background:#fef9c3}
+
+/* ---------- section 2: menu & risk (White & Green) ---------- */
+.metrics-strip{
+  display:flex;gap:calc(16*var(--u));align-items:stretch;margin-top:calc(14*var(--u));flex-wrap:wrap
+}
+.metric-item{
+  background:rgba(255,255,255,.97);border:2px solid #4ade80;border-radius:calc(12*var(--u));
+  padding:calc(10*var(--u)) calc(18*var(--u));min-width:calc(195*var(--u));box-shadow:0 12px 30px rgba(0,0,0,.3)
+}
+.metric-item .lbl{font-family:var(--caps);font-weight:700;font-size:calc(10*var(--u));letter-spacing:.12em;color:#15803d;text-transform:uppercase}
+.metric-item .val{font-family:var(--serif);font-weight:800;font-size:calc(30*var(--u));color:#052e16;margin-top:calc(2*var(--u))}
+.metric-item .val .val-unit{font-family:var(--sans);font-weight:700;font-size:calc(15*var(--u));color:#166534}
+.metric-sub{font-size:calc(12*var(--u));font-weight:600;color:#166534;margin-top:calc(2*var(--u))}
+.gauge{width:calc(160*var(--u));height:6px;background:#dcfce7;border-radius:999px;overflow:hidden;margin-top:calc(6*var(--u))}
+.gauge-fill{height:100%;background:#16a34a;transition:width .4s,background .3s}
+
+.split-grid{
+  display:grid;grid-template-columns:1.25fr .95fr;gap:calc(16*var(--u));margin-top:calc(14*var(--u))
+}
+.panel{
+  border:2px solid var(--sec-bright);border-radius:calc(14*var(--u));
+  background:rgba(255,255,255,.97);color:#0f172a;padding:calc(14*var(--u));
+  box-shadow:0 18px 42px rgba(0,0,0,.4)
+}
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:calc(10*var(--u));
+  font-family:var(--caps);font-weight:700;font-size:calc(11*var(--u));letter-spacing:.12em;color:var(--sec-deep);text-transform:uppercase
+}
+.panel-head button{
+  background:rgba(34,197,94,.14);color:#15803d;padding:calc(4*var(--u)) calc(10*var(--u));border-radius:999px;
+  font-weight:700;font-size:calc(11*var(--u));letter-spacing:.06em;transition:background .2s
+}
+.panel-head button:hover{background:rgba(34,197,94,.26)}
+.s3 .panel-head button{background:#dbeafe;color:#1e40af}
+.s3 .panel-head button:hover{background:#bfdbfe}
+.scroll-area{
+  max-height:calc(196*var(--u));overflow-y:auto;padding-right:calc(4*var(--u))
+}
+.scroll-area::-webkit-scrollbar{width:5px}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--sec-accent);border-radius:999px}
+
+.menu-row{
+  display:grid;grid-template-columns:1fr calc(54*var(--u)) calc(96*var(--u)) calc(24*var(--u));
+  gap:calc(8*var(--u));align-items:center;padding:calc(7*var(--u)) calc(9*var(--u));
+  border:1.5px solid #bbf7d0;border-radius:calc(9*var(--u));margin-bottom:calc(6*var(--u));
+  background:#f0fdf4
+}
+.menu-row input,.menu-row select{
+  width:100%;font-size:calc(13*var(--u));font-weight:600;color:#052e16;outline:none;background:transparent;color-scheme:light
+}
+.menu-row select option{background:#ffffff;color:#052e16}
+.menu-row .rm{
+  width:calc(22*var(--u));height:calc(22*var(--u));border-radius:6px;
+  border:1px solid #86efac;color:#166534;display:grid;place-items:center;font-weight:700
+}
+.menu-row .rm:hover{color:#dc2626;border-color:#dc2626;background:#fef2f2}
+.menu-empty{font-size:calc(12.5*var(--u));font-weight:600;color:#166534;padding:calc(14*var(--u)) 0;text-align:center}
+
+.sug-btn{
+  width:100%;text-align:left;padding:calc(9*var(--u)) calc(11*var(--u));border-radius:calc(9*var(--u));
+  border:1.5px solid #bbf7d0;background:#f0fdf4;margin-bottom:calc(6*var(--u));transition:border-color .2s,background .2s
+}
+.sug-btn:hover{border-color:#16a34a;background:#dcfce7}
+.sug-btn .sname{font-size:calc(13*var(--u));color:#052e16;font-weight:700}
+.sug-btn .smeta{font-size:calc(11*var(--u));color:#15803d;font-weight:600;margin-top:calc(2*var(--u))}
+
+.s2 .add{background:#16a34a;color:#ffffff}
+.s2 .btn-outline{background:#ffffff;border-color:#ffffff;color:#15803d}
+.s2 .btn-outline:hover{background:#dcfce7}
+
+/* ---------- section 3: variance & grid (White & Blue) ---------- */
+.var-head,.var-row{
+  display:grid;grid-template-columns:calc(88*var(--u)) calc(68*var(--u)) 1fr calc(58*var(--u)) calc(58*var(--u)) calc(50*var(--u));
+  gap:calc(8*var(--u));align-items:center;padding:calc(7*var(--u)) 0;font-size:calc(12.5*var(--u));font-weight:600;
+  border-bottom:1px solid #dbeafe;color:#0f172a
+}
+.var-head{font-family:var(--caps);font-weight:700;font-size:calc(10*var(--u));letter-spacing:.1em;color:#1d4ed8;text-transform:uppercase}
+.var-slot{text-transform:uppercase;color:#1e40af;font-size:calc(11*var(--u));font-weight:700}
+.var-bar{height:5px;background:#dbeafe;border-radius:999px;overflow:hidden}
+.var-bar > span{display:block;height:100%;background:#2563eb;border-radius:999px}
+.var-empty{padding:calc(16*var(--u)) 0;text-align:center;color:#1e40af;font-weight:600;font-size:calc(12.5*var(--u))}
+.var-empty.err{color:#dc2626}
+.wc-good{color:#15803d;font-weight:700}
+.wc-warn{color:#b45309;font-weight:700}
+.wc-bad{color:#dc2626;font-weight:700}
+.wc-muted{color:#64748b}
+.act-item{
+  display:flex;gap:calc(10*var(--u));padding:calc(7*var(--u)) 0;
+  border-bottom:1px solid #dbeafe;font-size:calc(12.5*var(--u));font-weight:600;color:#0f172a
+}
+.act-item .t{color:#2563eb;font-weight:700;min-width:calc(36*var(--u));font-variant-numeric:tabular-nums}
+
+.s3 .add{background:#2563eb;color:#ffffff}
+.s3 .btn-outline{background:#ffffff;border-color:#ffffff;color:#1d4ed8}
+.s3 .btn-outline:hover{background:#dbeafe}
+
+/* ---------- chevron & toast ---------- */
+.chev{
+  position:absolute;z-index:3;left:50%;bottom:calc(24*var(--u));
+  width:calc(32*var(--u));height:calc(18*var(--u));transform:translateX(-50%);opacity:.9
+}
+.chev svg{width:100%;height:100%;display:block}
+.toast-wrap{
+  position:fixed;right:calc(28*var(--u));bottom:calc(28*var(--u));z-index:40;display:flex;flex-direction:column;gap:8px
+}
+.toast{
+  background:#ffffff;border:2px solid var(--theme-accent);color:#0f172a;font-weight:700;
+  padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.35)
+}
+.toast.success{border-color:#22c55e;color:#15803d}
+.toast.warn{border-color:#facc15;color:#a16207}
+.toast.error{border-color:#ef4444;color:#b91c1c}
+
+.drawer{
+  position:fixed;top:calc(98*var(--u));right:calc(38*var(--u));z-index:35;width:calc(320*var(--u));
+  background:#ffffff;color:#0f172a;border:2px solid var(--theme-accent);border-radius:calc(14*var(--u));
+  padding:calc(18*var(--u));display:none;box-shadow:0 22px 52px rgba(0,0,0,.45)
+}
+.drawer.open{display:block}
+.drawer h3{font-family:var(--script);font-size:calc(26*var(--u));font-weight:400;color:#0f172a;margin-bottom:calc(10*var(--u))}
+.drawer .drow{display:flex;justify-content:space-between;font-size:calc(13*var(--u));padding:calc(6*var(--u)) 0;border-bottom:1px solid #e2e8f0;color:#475569;font-weight:600}
+.drawer .drow strong{color:#0f172a;font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  .track,.tabs .line{transition:none!important}
+  .sec .copy > *{opacity:1!important;transition:none!important}
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 820px), (max-aspect-ratio: 3/4){
+  :root{--m:min(calc(100vw / 390), 1.3px)}
+  .nav{height:calc(112*var(--m))}
+  .bar{left:calc(16*var(--m));right:calc(16*var(--m));height:calc(58*var(--m))}
+  .word{font-size:calc(16*var(--m));margin-left:0}
+  .links,.inst-meta{display:none}
+  .bag{width:calc(26*var(--m));height:calc(28*var(--m))}
+  .tabs{top:calc(72*var(--m));gap:calc(14*var(--m))}
+  .tabs button{font-size:calc(11.5*var(--m));letter-spacing:.12em}
+  .tabs i{height:calc(14*var(--m))}
+  .tabs .line{top:calc(27*var(--m))}
+  .media img,.media video{top:auto;height:52%;object-position:65% 50%}
+  .sec::before{display:none}
+  .sec::after{
+    background:linear-gradient(180deg,#0a0c10 0%,rgba(10,12,16,.92) 55%,rgba(10,12,16,.48) 85%,rgba(10,12,16,.25) 100%)
+  }
+  .s1 .copy,.s2 .copy,.s3 .copy{
+    left:calc(18*var(--m));right:calc(18*var(--m));width:auto;top:calc(116*var(--m))
+  }
+  .title{font-size:calc(30*var(--m))}
+  .title .script-word{font-size:calc(38*var(--m))}
+  .desc{font-size:calc(13*var(--m));margin-top:calc(8*var(--m))}
+  .readonly-banner{
+  margin-bottom:calc(8*var(--u));padding:calc(7*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));
+  border:1.5px solid #facc15;background:rgba(250,204,21,.16);color:#fef08a;font-size:calc(12*var(--u));font-weight:700
+}
+.eyebrow{font-size:calc(10*var(--m));margin-bottom:calc(6*var(--m))}
+  .controls-bar{margin-top:calc(12*var(--m));gap:calc(8*var(--m))}
+  .day-strip{overflow-x:auto;max-width:100%}
+  .day-pill{width:calc(40*var(--m));height:calc(42*var(--m));flex-shrink:0}
+  .date-input{height:calc(40*var(--m));font-size:calc(12*var(--m))}
+  .opts button{height:calc(38*var(--m));padding:0 calc(13*var(--m));font-size:calc(12.5*var(--m))}
+  .price-input{font-size:calc(36*var(--m));width:calc(140*var(--m))}
+  .hc-unit{font-size:calc(18*var(--m))}
+  .agent-hint{font-size:calc(12*var(--m))}
+  .factor-chip{font-size:calc(9.5*var(--m))}
+  .row{margin-top:calc(12*var(--m));gap:calc(8*var(--m))}
+  .step{width:calc(116*var(--m));height:calc(42*var(--m));padding:0 calc(12*var(--m));font-size:calc(15*var(--m))}
+  .add,.btn-outline{height:calc(42*var(--m));padding:0 calc(16*var(--m));font-size:calc(14*var(--m));min-width:0}
+  .split-grid{grid-template-columns:1fr;gap:calc(10*var(--m));margin-top:calc(10*var(--m))}
+  .scroll-area{max-height:calc(116*var(--m))}
+  .metric-item{padding:calc(8*var(--m)) calc(12*var(--m));min-width:calc(140*var(--m))}
+  .metric-item .val{font-size:calc(22*var(--m))}
+  .chev{bottom:calc(14*var(--m));width:calc(24*var(--m));height:calc(14*var(--m))}
+  .drawer{top:calc(68*var(--m));right:calc(16*var(--m));left:calc(16*var(--m));width:auto}
+}
+</style>
 </head>
-
-<body class="bg-black text-white min-h-screen">
-
-    <!-- ═══ RAW VIDEO BACKGROUND — exact VEX treatment ═══ -->
-    <!-- For SIH demo safety: download this mp4 locally and change src to "./vex-bg.mp4" -->
-    <video autoplay loop muted playsinline class="fixed inset-0 w-full h-full object-cover z-0" style="opacity:1;">
-        <source
-            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260403_050628_c4e32401-fab4-4a27-b7a8-6e9291cd5959.mp4"
-            type="video/mp4">
-    </video>
-
-    <div id="app" class="relative z-10 min-h-screen flex flex-col">
-
-        <!-- ═══ NAV ═══ -->
-        <header class="relative z-10 px-6 md:px-12 lg:px-16 pt-6 w-full">
-            <nav class="liquid-glass rounded-xl px-4 py-2 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <a href="hub.html"
-                        class="text-2xl font-semibold tracking-tight text-white cursor-pointer hover:opacity-80 transition-opacity">ByteToBite</a>
-                    <div class="hidden md:block w-px h-5 bg-white/20"></div>
-                    <div class="hidden md:flex items-center gap-2 text-xs">
-                        <span class="text-white/50" style="font-size:11px;">NODE 01</span>
-                        <span class="text-white/30">/</span>
-                        <span class="text-white font-medium" style="font-size:12.5px;">Kitchen Planning</span>
-                    </div>
-                </div>
-
-                <div class="hidden lg:flex items-center gap-6 text-sm font-light text-gray-200">
-                    <span id="hdr-institute-name" class="text-gray-200">—</span>
-                    <span id="hdr-institute-code" class="text-white/40" style="font-size:11px;">—</span>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div class="hidden md:flex items-center gap-2 liquid-glass-soft rounded-lg px-3 py-1.5 text-xs">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#5EEAD4] pulse-dot"></span>
-                        <span id="hdr-role" class="text-white/80 font-medium" style="font-size:11.5px;">Admin</span>
-                    </div>
-                    <a href="hub.html"
-                        class="liquid-glass border border-white/20 text-white rounded-lg px-5 py-2 text-xs font-medium hover:bg-white hover:text-black transition-all"
-                        style="backdrop-filter:blur(4px);">← Hub</a>
-                </div>
-            </nav>
-        </header>
-
-        <!-- Read-only banner -->
-        <div id="readonly-banner"
-            class="hidden mx-6 md:mx-12 lg:mx-16 mt-3 liquid-glass rounded-lg px-4 py-2.5 text-[12px] text-[#FCD34D]">
-            <span style="color:#FCD34D;">●</span> Read-only mode — your role cannot publish plans.
-        </div>
-
-        <!-- ═══ MAIN ═══ -->
-        <main class="relative z-10 flex-1 px-6 md:px-12 lg:px-16 py-8 max-w-[1560px] w-full mx-auto">
-
-            <!-- HERO — character cascade -->
-            <div class="mb-8">
-                <h1 id="hero-heading" class="font-normal tracking-tight text-white text-4xl md:text-5xl lg:text-6xl"
-                    style="letter-spacing:-0.04em;">
-                    <!-- filled by JS -->
-                </h1>
-                <p class="text-base md:text-lg text-gray-300 mt-3 font-normal max-w-xl fade-in" data-fade-delay="1400">
-                    Forecast tomorrow's meals, and let the grid handle the rest.
-                </p>
-            </div>
-
-            <div class="node-layout">
-
-                <!-- ═══ LEFT RAIL ═══ -->
-                <aside class="space-y-3">
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="200">
-                        <div class="field-label">Planning window</div>
-                        <div class="flex gap-1.5 mb-3" id="day-strip"></div>
-                        <input id="date-picker" type="date" class="field mt-1 text-xs" />
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="280">
-                        <div class="field-label">Meal slot</div>
-                        <div class="flex flex-col gap-1.5" id="meal-tabs"></div>
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="360">
-                        <div class="field-label">Plan status</div>
-                        <div id="status-chip" class="chip chip-muted">Draft</div>
-                        <div class="text-[11px] text-white/45 leading-relaxed mt-3" id="status-meta">
-                            Not saved yet
-                        </div>
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="440">
-                        <div class="field-label">Weather · auto</div>
-                        <div class="flex items-baseline gap-2">
-                            <div class="text-3xl text-white font-light" id="wx-temp">—°</div>
-                            <div class="text-xs text-gray-300" id="wx-desc">loading…</div>
-                        </div>
-                        <div class="text-[10.5px] text-white/40 mt-2" id="wx-loc">—</div>
-                    </div>
-
-                </aside>
-
-                <!-- ═══ CENTER ═══ -->
-                <section class="space-y-3">
-
-                    <div class="liquid-glass rounded-2xl p-6 fade-in" data-fade-delay="200">
-                        <div class="flex items-start justify-between flex-wrap gap-4">
-                            <div class="flex-1 min-w-[260px]">
-                                <div class="field-label mb-3">Planned headcount</div>
-                                <div class="flex items-baseline gap-3">
-                                    <input id="headcount" type="number" min="0" step="10" class="headcount-input"
-                                        value="0" />
-                                    <span class="text-white/35 text-sm font-light">plates</span>
-                                </div>
-                                <div id="agent-hint" class="text-[11.5px] text-white/55 mt-3">
-                                    Agent is thinking…
-                                </div>
-                            </div>
-                            <div class="flex flex-col gap-2 min-w-[160px]">
-                                <button id="btn-reset-agent" class="btn-ghost text-xs" style="padding:9px 14px;">
-                                    ⟲ Reset to agent
-                                </button>
-                                <div class="liquid-glass-soft rounded-lg px-3 py-2 text-[11px]">
-                                    <div class="text-white/45 uppercase tracking-wider" style="font-size:9.5px;">
-                                        confidence</div>
-                                    <div class="text-white font-semibold text-sm mt-0.5" id="agent-confidence">—</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div id="anomaly" class="hidden mt-4"></div>
-                    </div>
-
-                    <div class="liquid-glass rounded-2xl p-6 fade-in" data-fade-delay="280">
-                        <div class="flex items-center justify-between mb-4">
-                            <div class="field-label" style="margin-bottom:0;">Menu items</div>
-                            <button onclick="addMenuRow()"
-                                class="text-xs text-white/60 hover:text-white transition-colors flex items-center gap-1.5 font-medium">
-                                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 5v14M5 12h14" />
-                                </svg>
-                                Add item
-                            </button>
-                        </div>
-                        <div id="menu-list"></div>
-                        <div id="menu-empty" class="text-center py-6 text-white/40 text-xs">
-                            No items yet — add one, or pick from agent suggestions
-                        </div>
-                    </div>
-
-                    <div class="liquid-glass rounded-2xl p-6 fade-in" data-fade-delay="360">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div>
-                                <div class="field-label">Expected waste</div>
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-4xl text-white font-light count-up" id="waste-kg">0</span>
-                                    <span class="text-white/40 text-xs">kg</span>
-                                </div>
-                                <div class="text-[10.5px] text-white/45 mt-2" id="waste-delta">—</div>
-                            </div>
-                            <div>
-                                <div class="field-label">Waste-risk score</div>
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-4xl font-light" id="risk-num">0</span>
-                                    <span class="text-white/40 text-xs">/100</span>
-                                </div>
-                                <div class="risk-gauge mt-3">
-                                    <div id="risk-fill" class="risk-fill" style="width:0%; background:#5EEAD4;"></div>
-                                </div>
-                            </div>
-                            <div class="flex flex-col justify-end">
-                                <div class="text-[10.5px] text-white/45 mb-3" id="autosave-status">Autosave off</div>
-                                <div class="flex gap-2">
-                                    <button id="btn-save" class="btn-ghost flex-1 text-xs"
-                                        style="padding:11px 14px;">Save draft</button>
-                                    <button id="btn-publish" class="btn-primary flex-1">
-                                        <span class="dot"></span> Publish
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="liquid-glass rounded-2xl overflow-hidden fade-in" data-fade-delay="440">
-                        <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
-                            <div>
-                                <div class="text-white font-medium text-base">7-day variance</div>
-                                <div class="text-[11px] text-white/45 mt-0.5">planned vs actually served</div>
-                            </div>
-                            <button onclick="refreshVariance()"
-                                class="text-xs text-white/50 hover:text-white transition-colors">refresh</button>
-                        </div>
-                        <div class="var-row var-head">
-                            <span>Date</span>
-                            <span>Slot</span>
-                            <span>Fill</span>
-                            <span style="text-align:right;">Planned</span>
-                            <span style="text-align:right;">Served</span>
-                            <span style="text-align:right;">Waste</span>
-                        </div>
-                        <div id="var-rows"></div>
-                    </div>
-
-                </section>
-
-                <!-- ═══ RIGHT RAIL — AGENT ═══ -->
-                <aside class="space-y-3">
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="200">
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="w-9 h-9 rounded-lg bg-[#FCD34D]/10 border border-[#FCD34D]/25 flex items-center justify-center">
-                                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#FCD34D]" fill="none"
-                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path
-                                        d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-                                </svg>
-                            </div>
-                            <div>
-                                <div class="text-white font-medium text-sm">Forecast Agent</div>
-                                <div class="text-[10px] text-[#FCD34D] tracking-wider uppercase">on shift · live</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="280">
-                        <div class="field-label">Why this number</div>
-                        <div id="factors" class="flex flex-wrap gap-1.5">
-                            <span class="text-white/35 text-xs">Waiting…</span>
-                        </div>
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="360">
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="field-label" style="margin-bottom:0;">Menu suggestions</div>
-                            <button onclick="loadSuggestions()"
-                                class="text-[10.5px] text-white/50 hover:text-white transition-colors">refresh</button>
-                        </div>
-                        <div id="suggestions" class="space-y-2"></div>
-                    </div>
-
-                    <div class="liquid-glass rounded-xl p-4 fade-in" data-fade-delay="440">
-                        <div class="field-label">Grid activity</div>
-                        <div id="activity" class="max-h-64 overflow-y-auto pr-1">
-                            <div class="text-white/35 text-xs py-2">Listening…</div>
-                        </div>
-                    </div>
-
-                </aside>
-            </div>
-        </main>
-
-        <footer class="relative z-10 text-center text-[10.5px] text-white/30 py-6 px-6">
-            ByteToBite Institutional · Node 01 · writes stream to the shared grid
-        </footer>
+<body data-theme="yellow">
+<header class="nav" id="nav">
+  <div class="bar">
+    <a href="hub.html" class="word">BYTETOBITE</a>
+    <nav class="links">
+      <a href="#" class="on">NODE 01 · PLAN</a>
+      <a href="hub.html">HUB</a>
+      <a href="node-02.html">NODE 02 · PREP</a>
+    </nav>
+    <div class="nav-right">
+      <div class="inst-meta">
+        <span class="dot"></span>
+        <span id="hdr-institute-name">—</span>
+        <span id="hdr-institute-code" style="opacity:.65">—</span>
+        <span>·</span>
+        <span id="hdr-role">ADMIN</span>
+      </div>
+      <button type="button" class="bag" id="btn-drawer" aria-label="Plan summary">
+        <svg viewBox="0 0 36 38" fill="none" stroke="#efe3cf" stroke-width="2">
+          <path d="M4 12h28l-2 23H6z" stroke-linejoin="round"/>
+          <path d="M12 15V9a6 6 0 0 1 12 0v6"/>
+        </svg>
+        <span class="badge" id="menu-count-badge">0</span>
+      </button>
     </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button type="button" class="on" data-go="0">FORECAST</button><i></i>
+    <button type="button" data-go="1">MENU &amp; RISK</button><i></i>
+    <button type="button" data-go="2">VARIANCE &amp; GRID</button>
+    <span class="line" id="line"></span>
+  </div>
+</header>
 
-    <div id="toasts" class="fixed bottom-6 right-6 z-50 space-y-2"></div>
+<aside class="drawer" id="summary-drawer" aria-label="Plan summary">
+  <h3>Current Plan</h3>
+  <div class="drow"><span>Institute</span><strong id="dr-inst">—</strong></div>
+  <div class="drow"><span>Code</span><strong id="dr-code">—</strong></div>
+  <div class="drow"><span>Date &amp; Slot</span><strong id="dr-slot">—</strong></div>
+  <div class="drow"><span>Headcount</span><strong id="dr-hc">0 plates</strong></div>
+  <div class="drow"><span>Menu items</span><strong id="dr-items">0</strong></div>
+  <div class="drow"><span>Waste risk</span><strong id="dr-risk">0 / 100</strong></div>
+  <div class="drow" style="border-bottom:0"><span>Autosave</span><strong id="autosave-status">Autosave off</strong></div>
+</aside>
 
-    <script src="institutional-db.js"></script>
-    <script>
-        // ═══════════════════════════════════════════════════════════════
-        // STATE
-        // ═══════════════════════════════════════════════════════════════
-        const state = {
-            institute: null,
-            session: null,
-            role: 'registrar',
-            readOnly: false,
-            planId: null,
-            date: todayStr(),
-            slot: 'lunch',
-            headcount: 0,
-            menu: [],
-            agentSuggestion: null,
-            wasteRisk: 0,
-            autosaveTimer: null,
-            dirty: false,
-            unsubscribe: null,
-            weather: null
-        };
+<main class="track" id="track">
+  <!-- SECTION 1: FORECAST & HEADCOUNT -->
+  <section class="sec s1" data-reveal="1.2">
+    <div class="media">
+      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184622_013f0a17-3d41-49a1-882a-6078dee5193c.png&w=1920&q=85" alt="">
+      <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184711_d059fa76-242b-4d56-897a-73776729d4f7.mp4"></video>
+      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184531_4c1d66bb-d81d-4b3f-a4df-5b0837613dc9.png&w=1920&q=85" alt="Kitchen planning background">
+    </div>
+    <div class="copy">
+      <div id="readonly-banner" class="readonly-banner" style="display:none">
+        ● Read-only mode — your role cannot modify or publish plans.
+      </div>
+      <div class="eyebrow">
+        <span id="status-chip" class="pill-status">New draft</span>
+        <span id="status-meta">Not saved yet</span>
+        <span>·</span>
+        <span id="wx-summary">Weather loading…</span>
+      </div>
+      <h1 class="title">Kitchen<span class="script-word">Planning.</span></h1>
+      <p class="desc">Forecast tomorrow's plates across breakfast, lunch, and dinner.</p>
 
-        const MEALS = [
-            { key: 'breakfast', label: 'Breakfast', icon: '☀' },
-            { key: 'lunch', label: 'Lunch', icon: '☼' },
-            { key: 'dinner', label: 'Dinner', icon: '☾' }
-        ];
-        const MENU_CATS = [
-            { key: 'staple', label: 'Staple', perish: 0.35 },
-            { key: 'protein', label: 'Protein', perish: 0.55 },
-            { key: 'light', label: 'Light', perish: 0.30 },
-            { key: 'nonveg', label: 'Non-veg', perish: 0.72 },
-            { key: 'dessert', label: 'Dessert', perish: 0.78 },
-            { key: 'breakfast', label: 'Breakfast', perish: 0.22 },
-            { key: 'festive', label: 'Festive', perish: 0.55 }
-        ];
+      <div class="controls-bar">
+        <div class="day-strip" id="day-strip"></div>
+        <input id="date-picker" type="date" class="date-input" aria-label="Planning date" />
+        <div class="opts" id="meal-tabs" role="group" aria-label="Meal slot"></div>
+      </div>
 
-        // ═══════════════════════════════════════════════════════════════
-        // HELPERS
-        // ═══════════════════════════════════════════════════════════════
-        function todayStr(d = new Date()) {
-            const dt = new Date(d);
-            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-        }
-        function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
-        function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-        function timeAgo(ts) {
-            if (!ts) return '';
-            const s = Math.floor((Date.now() - ts) / 1000);
-            if (s < 60) return s + 's';
-            if (s < 3600) return Math.floor(s / 60) + 'm';
-            if (s < 86400) return Math.floor(s / 3600) + 'h';
-            return Math.floor(s / 86400) + 'd';
-        }
+      <div class="hc-wrap">
+        <input id="headcount" type="number" min="0" step="10" value="0" class="price-input" aria-label="Planned headcount" />
+        <span class="hc-unit">plates</span>
+        <span class="eyebrow" style="margin-bottom:0">Confidence <strong id="agent-confidence" style="color:var(--cream)">—</strong></span>
+      </div>
 
-        function toast(msg, type = 'info') {
-            const colors = {
-                info: 'color:#fff;',
-                warn: 'color:#FCD34D;',
-                error: 'color:#F87171;',
-                success: 'color:#5EEAD4;'
-            };
-            const el = document.createElement('div');
-            el.className = 'toast-item liquid-glass rounded-xl px-4 py-3 text-xs font-medium max-w-xs';
-            el.style.cssText = colors[type] || colors.info;
-            el.textContent = msg;
-            document.getElementById('toasts').appendChild(el);
-            setTimeout(() => {
-                el.style.transition = 'opacity 0.35s, transform 0.35s';
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(10px)';
-                setTimeout(() => el.remove(), 400);
-            }, 3200);
-        }
+      <div id="agent-hint" class="agent-hint">Forecast Agent is thinking…</div>
+      <div id="factors" class="factor-row"></div>
+      <div id="anomaly" class="anomaly-box" style="display:none"></div>
 
-        // ═══════════════════════════════════════════════════════════════
-        // CHARACTER CASCADE — VEX pattern verbatim
-        // ═══════════════════════════════════════════════════════════════
-        function animateHeading(text) {
-            const el = document.getElementById('hero-heading');
-            const lines = text.split('\n');
-            let globalCharIndex = 0;
-            const charDelay = 30;
+      <div class="row">
+        <div class="step">
+          <button type="button" data-q="-10" aria-label="Decrease plates">
+            <svg viewBox="0 0 18 18" stroke="#efe3cf" stroke-width="1.8"><path d="M3 9h12"/></svg>
+          </button>
+          <span class="qty-step">±10</span>
+          <button type="button" data-q="10" aria-label="Increase plates">
+            <svg viewBox="0 0 18 18" stroke="#efe3cf" stroke-width="1.8"><path d="M3 9h12M9 3v12"/></svg>
+          </button>
+        </div>
+        <button type="button" class="add" id="btn-publish">Publish plan</button>
+        <button type="button" class="btn-outline" id="btn-save">Save draft</button>
+        <button type="button" class="btn-outline" id="btn-reset-agent">Reset to agent</button>
+      </div>
+    </div>
+    <button type="button" class="chev" data-next aria-label="Next section">
+      <svg viewBox="0 0 34 20" fill="none" stroke="#efe3cf" stroke-width="2"><path d="M2 2l15 15L32 2"/></svg>
+    </button>
+  </section>
 
-            el.innerHTML = lines.map((line) => {
-                const chars = line.split('');
-                return `<span class="block">${chars.map((char) => {
-                    const delay = globalCharIndex * charDelay;
-                    globalCharIndex++;
-                    return `<span class="char ${char === ' ' ? 'char-space' : ''}" style="transition-delay:${delay}ms">${char === ' ' ? '&nbsp;' : esc(char)}</span>`;
-                }).join('')
-                    }</span>`;
-            }).join('');
+  <!-- SECTION 2: MENU & WASTE RISK -->
+  <section class="sec s2" data-reveal="1.2">
+    <div class="media">
+      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184624_3c9880c6-a7ed-4338-865e-1dee58fff0a8.png&w=1920&q=85" alt="">
+      <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184714_1d925bed-7735-4b54-88fb-7e8dd1e6fd54.mp4"></video>
+      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184537_8af92c4e-97aa-4845-a6ca-0ce8ff63b28f.png&w=1920&q=85" alt="Menu and waste risk background">
+    </div>
+    <div class="copy">
+      <h2 class="title">Menu &amp;<span class="script-word">Waste Risk.</span></h2>
+      <div class="metrics-strip">
+        <div class="metric-item">
+          <div class="lbl">Expected Waste</div>
+          <div class="val"><span id="waste-kg">0</span> <span class="val-unit">kg</span></div>
+          <div class="metric-sub" id="waste-delta">—</div>
+        </div>
+        <div class="metric-item">
+          <div class="lbl">Waste-Risk Score</div>
+          <div class="val"><span id="risk-num">0</span><span class="val-unit"> /100</span></div>
+          <div class="gauge"><div class="gauge-fill" id="risk-fill" style="width:0%"></div></div>
+        </div>
+      </div>
 
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    el.querySelectorAll('.char').forEach(c => c.classList.add('visible'));
-                });
-            });
-        }
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Menu Items</span>
+            <button type="button" id="btn-add-menu">+ Add Item</button>
+          </div>
+          <div class="scroll-area" id="menu-list"></div>
+          <div id="menu-empty" class="menu-empty">
+            No items yet — add one or pick an agent suggestion.
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span>Agent Suggestions</span>
+            <button type="button" id="btn-refresh-sug">Refresh</button>
+          </div>
+          <div class="scroll-area" id="suggestions"></div>
+        </div>
+      </div>
 
-        // ═══════════════════════════════════════════════════════════════
-        // FADE-IN — VEX pattern
-        // ═══════════════════════════════════════════════════════════════
-        function initFadeIns() {
-            document.querySelectorAll('.fade-in').forEach(el => {
-                const delay = parseInt(el.dataset.fadeDelay || '0', 10);
-                setTimeout(() => el.classList.add('visible'), delay);
-            });
-        }
+      <div class="row">
+        <button type="button" class="add" id="btn-publish-2">Publish plan</button>
+        <button type="button" class="btn-outline" id="btn-save-2">Save draft</button>
+      </div>
+    </div>
+    <button type="button" class="chev" data-next aria-label="Next section">
+      <svg viewBox="0 0 34 20" fill="none" stroke="#efe3cf" stroke-width="2"><path d="M2 2l15 15L32 2"/></svg>
+    </button>
+  </section>
 
-        // ═══════════════════════════════════════════════════════════════
-        // COUNT-UP
-        // ═══════════════════════════════════════════════════════════════
-        function countUp(inputEl, from, to, duration = 800) {
-            if (from === to) { inputEl.value = to; return; }
-            const start = performance.now();
-            const delta = to - from;
-            inputEl.classList.add('flash');
-            setTimeout(() => inputEl.classList.remove('flash'), 400);
+  <!-- SECTION 3: 7-DAY VARIANCE & LIVE GRID -->
+  <section class="sec s3" data-reveal="1.2">
+    <div class="media">
+      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184626_0ba33727-a4ae-48c6-956b-b7b21f6a337d.png&w=1920&q=85" alt="">
+      <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184718_b4dc50b9-9931-46a3-929a-765435f3cb91.mp4"></video>
+      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184544_ef140212-c090-4256-a78a-b814a7214469.png&w=1920&q=85" alt="Variance and grid telemetry background">
+    </div>
+    <div class="copy">
+      <h2 class="title">7-Day<span class="script-word">Variance.</span></h2>
+      <p class="desc">Planned vs actually served plates, plus live grid telemetry.</p>
 
-            function tick(now) {
-                const t = Math.min(1, (now - start) / duration);
-                const eased = 1 - Math.pow(1 - t, 3);
-                const val = Math.round(from + delta * eased);
-                inputEl.value = val;
-                if (t < 1) requestAnimationFrame(tick);
-                else inputEl.value = to;
-            }
-            requestAnimationFrame(tick);
-        }
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Variance Log</span>
+            <button type="button" id="btn-refresh-var">Refresh</button>
+          </div>
+          <div class="var-head">
+            <span>Date</span><span>Slot</span><span>Fill</span>
+            <span style="text-align:right">Planned</span>
+            <span style="text-align:right">Served</span>
+            <span style="text-align:right">Waste</span>
+          </div>
+          <div class="scroll-area" id="var-rows"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span>Grid Activity</span>
+            <span>Live</span>
+          </div>
+          <div class="scroll-area" id="activity">
+            <div class="act-item"><span class="t">now</span><span>Listening for grid events</span></div>
+          </div>
+        </div>
+      </div>
 
-        // ═══════════════════════════════════════════════════════════════
-        // BOOT
-        // ═══════════════════════════════════════════════════════════════
-        document.addEventListener('DOMContentLoaded', boot);
+      <div class="row">
+        <a href="node-02.html" class="add" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Continue to Node 02 →</a>
+        <a href="hub.html" class="btn-outline">← Back to Hub</a>
+      </div>
+    </div>
+    <button type="button" class="chev" aria-label="Back to top" data-go="0">
+      <svg viewBox="0 0 34 20" fill="none" stroke="#efe3cf" stroke-width="2"><path d="M2 2l15 15L32 2"/></svg>
+    </button>
+  </section>
+</main>
 
-        async function boot() {
-            animateHeading('Kitchen Planning.');
-            initFadeIns();
+<div class="toast-wrap" id="toasts"></div>
 
-            try {
-                const url = new URL(window.location.href);
-                const devMode = url.searchParams.get('dev') === '1';
+<script src="institutional-db.js"></script>
+<script>
+(() => {
+  // ═══════════════════════════════════════════════════════════════
+  // UI MOTION & SLIDE ENGINE (from Seoul Street UI)
+  // ═══════════════════════════════════════════════════════════════
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const secs = [...document.querySelectorAll('.sec')];
+  const track = document.getElementById('track');
+  const tabBtns = [...document.querySelectorAll('#tabs button')];
+  const line = document.getElementById('line');
+  let idx = 0, busy = false;
 
-                state.session = await window.InstitutionalAPI.getCurrentSession();
-                if (!state.session || !state.session.institute_id) {
-                    if (devMode) {
-                        await autoSeedAndSignIn();
-                    } else {
-                        window.location.href = 'institutional.html';
-                        return;
-                    }
-                }
+  function placeLine() {
+    const b = tabBtns[idx];
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const p = b.parentElement.getBoundingClientRect();
+    line.style.width = r.width + 'px';
+    line.style.transform = `translateX(${r.left - p.left}px)`;
+  }
 
-                state.institute = await window.InstitutionalAPI.getInstitute(state.session.institute_id);
-                if (!state.institute) { window.location.href = 'institutional.html'; return; }
+  const THEMES = ['yellow', 'green', 'blue'];
 
-                const role = state.institute.admin_designation || 'registrar';
-                state.role = role;
-                state.readOnly = (role === 'auditor');
+  function setTab(i) {
+    tabBtns.forEach((b, k) => b.classList.toggle('on', k === i));
+    document.body.dataset.theme = THEMES[i] || 'yellow';
+    placeLine();
+  }
 
-                document.getElementById('hdr-institute-name').textContent = state.institute.name || '—';
-                document.getElementById('hdr-institute-code').textContent = state.institute.code || '—';
-                const roleLabel = { registrar: 'Registrar', dean: 'Dean', warden: 'Chief Warden', mess_manager: 'Mess Manager', estate_officer: 'Estate Officer', auditor: 'Auditor', other: 'Admin' }[role] || 'Admin';
-                document.getElementById('hdr-role').textContent = roleLabel;
+  function build(i) {
+    const s = secs[i];
+    const m = s.querySelector('.media');
+    const v = m.querySelector('video');
+    if (s.dataset.built) return;
+    s.dataset.built = '1';
 
-                if (state.readOnly) document.getElementById('readonly-banner').classList.remove('hidden');
+    const reveal = parseFloat(s.dataset.reveal) || 0;
+    const finish = () => {
+      m.classList.remove('playing');
+      m.classList.add('done');
+      s.classList.add('shown');
+    };
 
-                renderDayStrip();
-                renderMealTabs();
-                bindInputs();
-                bindButtons();
-                applyReadOnly();
+    if (RM.matches) { finish(); return; }
 
-                document.getElementById('date-picker').value = state.date;
+    let shown = false;
+    const show = () => { if (!shown) { shown = true; s.classList.add('shown'); } };
+    const tick = () => {
+      if (v.currentTime >= reveal) show();
+      if (!v.ended && !m.classList.contains('done')) requestAnimationFrame(tick);
+    };
 
-                await loadWeather();
-                await loadPlanForSelection();
-                await refreshVariance();
-                await loadSuggestions();
-                subscribeLive();
-                startAutosave();
+    try { v.currentTime = 0; } catch (_) {}
+    const p = v.play();
+    if (p && typeof p.catch === 'function') p.catch(finish);
 
-            } catch (e) {
-                console.error('Node 01 boot failed:', e);
-                toast('Could not initialise the node', 'error');
-            }
-        }
+    const onPlay = () => { m.classList.add('playing'); requestAnimationFrame(tick); };
+    if (!v.paused) onPlay();
+    else v.addEventListener('playing', onPlay, { once: true });
 
-        async function autoSeedAndSignIn() {
-            let inst = await window.InstitutionalAPI.getInstituteByCode('ITER-BBSR-DEMO');
-            if (!inst) {
-                inst = await window.InstitutionalAPI.registerInstitute({
-                    code: 'ITER-BBSR-DEMO', name: 'ITER SOA University', type: 'university',
-                    established_year: 2006, aishe_code: 'C-45678',
-                    recognition: 'multiple', naac_grade: 'A',
-                    city: 'Bhubaneswar', state: 'Odisha', pin_code: '751024',
-                    student_count: 4500, mess_name: 'Central Mess ITER',
-                    admin_designation: 'registrar', admin_name: 'Campus Registrar',
-                    admin_email: 'registrar@iter.soa.ac.in',
-                    password_hash: 'demo', verified: true
-                });
-                await window.InstitutionalAPI._seedDemoFor(inst.id);
-            }
-            await window.InstitutionalAPI.saveSession({ institute_id: inst.id, code: inst.code, name: inst.name });
-            state.session = await window.InstitutionalAPI.getCurrentSession();
-        }
+    v.addEventListener('ended', () => { show(); finish(); }, { once: true });
+    setTimeout(() => {
+      if (!m.classList.contains('playing') && !m.classList.contains('done')) finish();
+    }, 3500);
+  }
 
-        // ═══════════════════════════════════════════════════════════════
-        // DAY STRIP + MEAL TABS
-        // ═══════════════════════════════════════════════════════════════
-        function renderDayStrip() {
-            const el = document.getElementById('day-strip');
-            const now = new Date();
-            const days = [];
-            for (let i = 0; i < 7; i++) days.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
-            el.innerHTML = days.map(d => {
-                const ds = todayStr(d);
-                const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
-                const active = ds === state.date;
-                return `<div class="day-pill ${active ? 'active' : ''}" onclick="pickDate('${ds}')">
-            <div class="dow">${dow}</div>
-            <div class="dnum">${d.getDate()}</div>
+  function go(dir) { goTo(idx + dir); }
+
+  function goTo(i) {
+    i = Math.max(0, Math.min(secs.length - 1, i));
+    if (i === idx || busy) return;
+    busy = true;
+    idx = i;
+    setTab(i);
+    track.style.transform = `translateY(${-i * 100}vh)`;
+    const land = RM.matches ? 0 : 800;
+    setTimeout(() => { busy = false; build(i); }, land);
+  }
+
+  let lastStep = -1e9;
+  let wheelLockDir = 0;
+  let wheelIdleTimer = 0;
+  let innerScrollTs = 0;
+
+  function step(dir) {
+    if ((dir < 0 && idx === 0) || (dir > 0 && idx === secs.length - 1)) return;
+    if (busy) return;
+    lastStep = performance.now();
+    go(dir);
+  }
+
+  addEventListener('wheel', e => {
+    const now = performance.now();
+    const scroller = e.target.closest?.('.scroll-area');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) {
+      const atTop = scroller.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2 && e.deltaY > 0;
+      if (!atTop && !atBottom) { innerScrollTs = now; return; }
+      if (now - innerScrollTs < 320) { e.preventDefault(); return; }
+    }
+    e.preventDefault();
+    let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (e.deltaMode === 1) d *= 33;
+    else if (e.deltaMode === 2) d *= innerHeight;
+
+    // Keep gesture locked while trackpad/smooth wheel emits events within 220ms
+    clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = setTimeout(() => { wheelLockDir = 0; }, 220);
+
+    if (Math.abs(d) < 4) return;
+    const dir = d > 0 ? 1 : -1;
+
+    // Ignore all inertial tail events from an already-handled gesture
+    if (busy || now - lastStep < 900) return;
+    if (wheelLockDir === dir) return;
+
+    wheelLockDir = dir;
+    step(dir);
+  }, { passive: false });
+
+  let tx = 0, ty = 0, tOn = false;
+  addEventListener('touchstart', e => {
+    if (e.target.closest?.('.scroll-area,.day-strip')) { tOn = false; return; }
+    const p = e.touches[0];
+    tx = p.clientX; ty = p.clientY; tOn = true;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!tOn) return;
+    const p = e.touches[0];
+    const dx = p.clientX - tx, dy = p.clientY - ty;
+    if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { tOn = false; step(dy < 0 ? 1 : -1); }
+  }, { passive: true });
+  addEventListener('touchend', () => { tOn = false; });
+
+  addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); step(1); }
+    if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); step(-1); }
+  });
+
+  document.querySelectorAll('[data-go]').forEach(b =>
+    b.addEventListener('click', () => { wheelLockDir = 0; lastStep = performance.now(); goTo(+b.dataset.go); })
+  );
+  document.querySelectorAll('[data-next]').forEach(b =>
+    b.addEventListener('click', () => { wheelLockDir = 0; step(1); })
+  );
+  addEventListener('resize', placeLine);
+  document.fonts.ready.then(placeLine);
+  placeLine();
+
+  const v1 = secs[0].querySelector('video');
+  const start1 = () => build(0);
+  if (v1.readyState >= 3) start1();
+  else {
+    v1.addEventListener('canplaythrough', start1, { once: true });
+    setTimeout(start1, 1200);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // NODE 01 · KITCHEN PLANNING LOGIC
+  // ═══════════════════════════════════════════════════════════════
+  const state = {
+    institute: null, session: null, role: 'registrar', readOnly: false,
+    planId: null, date: todayStr(), slot: 'lunch', headcount: 0,
+    menu: [], agentSuggestion: null, wasteRisk: 0,
+    autosaveTimer: null, dirty: false, unsubscribe: null, weather: null
+  };
+
+  const MEALS = [
+    { key: 'breakfast', label: 'Breakfast' },
+    { key: 'lunch', label: 'Lunch' },
+    { key: 'dinner', label: 'Dinner' }
+  ];
+  const MENU_CATS = [
+    { key: 'staple', label: 'Staple', perish: 0.35 },
+    { key: 'protein', label: 'Protein', perish: 0.55 },
+    { key: 'light', label: 'Light', perish: 0.30 },
+    { key: 'nonveg', label: 'Non-veg', perish: 0.72 },
+    { key: 'dessert', label: 'Dessert', perish: 0.78 },
+    { key: 'breakfast', label: 'Breakfast', perish: 0.22 },
+    { key: 'festive', label: 'Festive', perish: 0.55 }
+  ];
+
+  function todayStr(d = new Date()) {
+    const dt = new Date(d);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function timeAgo(ts) {
+    if (!ts) return '';
+    const s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.floor(s / 60) + 'm';
+    if (s < 86400) return Math.floor(s / 3600) + 'h';
+    return Math.floor(s / 86400) + 'd';
+  }
+  function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 350); }, 3000);
+  }
+
+  async function autoSeedAndSignIn() {
+    let inst = await window.InstitutionalAPI.getInstituteByCode('ITER-BBSR-DEMO');
+    if (!inst) {
+      inst = await window.InstitutionalAPI.registerInstitute({
+        code: 'ITER-BBSR-DEMO', name: 'ITER SOA University', type: 'university',
+        established_year: 2006, aishe_code: 'C-45678', recognition: 'multiple', naac_grade: 'A',
+        city: 'Bhubaneswar', state: 'Odisha', pin_code: '751024', student_count: 4500,
+        mess_name: 'Central Mess ITER', admin_designation: 'registrar',
+        admin_name: 'Campus Registrar', admin_email: 'registrar@iter.soa.ac.in',
+        password_hash: 'demo', verified: true
+      });
+      await window.InstitutionalAPI._seedDemoFor(inst.id);
+    }
+    await window.InstitutionalAPI.saveSession({ institute_id: inst.id, code: inst.code, name: inst.name });
+    state.session = await window.InstitutionalAPI.getCurrentSession();
+  }
+
+  function renderDayStrip() {
+    const el = document.getElementById('day-strip');
+    const now = new Date();
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+    el.innerHTML = days.map(d => {
+      const ds = todayStr(d);
+      const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+      return `<button type="button" class="day-pill ${ds === state.date ? 'active' : ''}" data-day="${ds}">
+        <span class="dow">${dow}</span><span class="dnum">${d.getDate()}</span>
+      </button>`;
+    }).join('');
+    el.querySelectorAll('[data-day]').forEach(btn => btn.addEventListener('click', () => pickDate(btn.dataset.day)));
+  }
+
+  function renderMealTabs() {
+    const el = document.getElementById('meal-tabs');
+    el.innerHTML = MEALS.map(m =>
+      `<button type="button" class="${m.key === state.slot ? 'on' : ''}" aria-pressed="${m.key === state.slot}" data-slot="${m.key}">${m.label}</button>`
+    ).join('');
+    el.querySelectorAll('[data-slot]').forEach(btn => btn.addEventListener('click', () => pickSlot(btn.dataset.slot)));
+  }
+
+  async function pickDate(ds) {
+    if (!ds) return;
+    state.date = ds;
+    document.getElementById('date-picker').value = ds;
+    renderDayStrip();
+    await loadWeather();
+    await loadPlanForSelection();
+  }
+
+  async function pickSlot(slot) {
+    state.slot = slot;
+    renderMealTabs();
+    await loadPlanForSelection();
+  }
+
+  async function loadWeather() {
+    const loc = state.institute.location || { lat: 20.2961, lng: 85.8245 };
+    const key = `wx:${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
+    try {
+      const cached = JSON.parse(localStorage.getItem(key) || 'null');
+      if (cached && Date.now() - cached.at < 30 * 60 * 1000) { state.weather = cached.data; renderWeather(); return; }
+    } catch {}
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&current=temperature_2m,weather_code,precipitation&timezone=auto`;
+      const j = await (await fetch(url)).json();
+      const data = { temp_c: j.current?.temperature_2m ?? null, precip: j.current?.precipitation ?? 0, code: j.current?.weather_code ?? 0 };
+      state.weather = data;
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch {}
+      renderWeather();
+    } catch {
+      document.getElementById('wx-summary').textContent = 'Weather unavailable';
+    }
+  }
+
+  function weatherDesc(code, precip) {
+    if (precip > 0.5) return 'Rain';
+    if (code === 0) return 'Clear';
+    if (code <= 3) return 'Partly cloudy';
+    if (code <= 48) return 'Fog';
+    if (code <= 67) return 'Rain';
+    if (code <= 77) return 'Snow';
+    if (code <= 82) return 'Showers';
+    return 'Cloudy';
+  }
+  function renderWeather() {
+    const w = state.weather;
+    if (!w) return;
+    const t = w.temp_c != null ? Math.round(w.temp_c) + '°' : '—°';
+    const st = state.institute.state ? `, ${state.institute.state}` : '';
+    document.getElementById('wx-summary').textContent = `${t} · ${weatherDesc(w.code, w.precip)} · ${state.institute.city || 'Campus'}${st}`;
+  }
+  function weatherFactor() {
+    const w = state.weather;
+    if (!w) return 0;
+    if (w.precip > 0.5) return -0.03;
+    if (w.temp_c > 38) return 0.02;
+    if (w.temp_c < 12) return -0.01;
+    return 0;
+  }
+
+  async function loadPlanForSelection() {
+    try {
+      const plan = await window.InstitutionalAPI.getMealPlanFor(state.institute.id, state.date, state.slot);
+      if (plan) {
+        state.planId = plan.id;
+        state.headcount = plan.predicted_demand || 0;
+        state.menu = Array.isArray(plan.menu_items) ? [...plan.menu_items] : [];
+        state.dirty = false;
+        renderPlanHeader(plan);
+      } else {
+        state.planId = null; state.headcount = 0; state.menu = []; state.dirty = false;
+        renderPlanHeader(null);
+      }
+      renderMenu();
+      const suggestion = await window.InstitutionalAPI.agents.forecast(state.institute.id, state.date, state.slot, { weather_factor: weatherFactor() });
+      state.agentSuggestion = suggestion;
+      renderAgentPanel();
+
+      const target = state.headcount || suggestion.suggested_headcount;
+      state.headcount = target;
+      document.getElementById('headcount').value = target;
+      await recomputeDerived();
+    } catch (e) {
+      console.error(e);
+      toast('Could not load plan', 'error');
+    }
+  }
+
+  function renderPlanHeader(plan) {
+    const chip = document.getElementById('status-chip');
+    const meta = document.getElementById('status-meta');
+    const pubBtns = [document.getElementById('btn-publish'), document.getElementById('btn-publish-2')];
+    const saveBtns = [document.getElementById('btn-save'), document.getElementById('btn-save-2')];
+    if (!plan) {
+      chip.className = 'pill-status'; chip.textContent = 'New draft'; meta.textContent = 'Not saved yet';
+      pubBtns.forEach(b => b.textContent = 'Publish plan');
+      saveBtns.forEach(b => b.textContent = 'Save draft');
+    } else {
+      const st = (plan.status || 'DRAFT').toUpperCase();
+      chip.className = 'pill-status ' + (st === 'PUBLISHED' ? 'published' : st === 'COMPLETED' ? 'completed' : '');
+      chip.textContent = st.charAt(0) + st.slice(1).toLowerCase();
+      meta.textContent = plan.published_at ? `Published ${timeAgo(plan.published_at)} ago` : `Saved ${timeAgo(plan.updated_at || plan.created_at)} ago`;
+      pubBtns.forEach(b => b.textContent = st === 'PUBLISHED' ? 'Republish plan' : 'Publish plan');
+      saveBtns.forEach(b => b.textContent = 'Update draft');
+    }
+  }
+
+  function renderMenu() {
+    const el = document.getElementById('menu-list');
+    const empty = document.getElementById('menu-empty');
+    document.getElementById('menu-count-badge').textContent = state.menu.length;
+    document.getElementById('dr-items').textContent = state.menu.length;
+    if (!state.menu.length) { el.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    el.innerHTML = state.menu.map((item, i) => `
+      <div class="menu-row">
+        <input value="${esc(item.name || '')}" placeholder="Item name" data-i="${i}" data-f="name" ${state.readOnly ? 'disabled' : ''} />
+        <input type="number" min="1" value="${item.qty || ''}" placeholder="Qty" style="text-align:center" data-i="${i}" data-f="qty" ${state.readOnly ? 'disabled' : ''} />
+        <select data-i="${i}" data-f="category" ${state.readOnly ? 'disabled' : ''}>
+          ${MENU_CATS.map(c => `<option value="${c.key}" ${item.category === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
+        </select>
+        <button type="button" class="rm" data-rm="${i}" title="Remove" ${state.readOnly ? 'disabled' : ''}>×</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-f]').forEach(inp => {
+      const ev = inp.tagName === 'SELECT' ? 'change' : 'input';
+      inp.addEventListener(ev, () => updateMenu(+inp.dataset.i, inp.dataset.f, inp.value));
+    });
+    el.querySelectorAll('[data-rm]').forEach(btn => btn.addEventListener('click', () => removeMenuRow(+btn.dataset.rm)));
+  }
+
+  function addMenuRow(item = null) {
+    if (state.readOnly) return;
+    state.menu.push(item || { name: '', qty: 1, category: 'staple', perishability: 0.35 });
+    state.dirty = true; renderMenu(); recomputeDerived();
+  }
+  function removeMenuRow(i) {
+    if (state.readOnly) return;
+    state.menu.splice(i, 1); state.dirty = true; renderMenu(); recomputeDerived();
+  }
+  function updateMenu(i, field, val) {
+    if (state.readOnly) return;
+    const item = state.menu[i]; if (!item) return;
+    if (field === 'qty') item.qty = Math.max(1, parseInt(val, 10) || 1);
+    else item[field] = val;
+    if (field === 'category') {
+      const cat = MENU_CATS.find(c => c.key === val);
+      item.perishability = cat ? cat.perish : 0.4;
+    }
+    state.dirty = true; recomputeDerived();
+  }
+
+  async function recomputeDerived() {
+    const hc = state.headcount || 0;
+    const s = state.agentSuggestion;
+    const agentN = s?.suggested_headcount || 0;
+    const hint = document.getElementById('agent-hint');
+    if (agentN) {
+      const dpct = Math.round(((hc - agentN) / agentN) * 100);
+      hint.innerHTML = `Agent suggests <strong>${fmt(agentN)}</strong> · you are <strong>${dpct > 0 ? '+' : ''}${dpct}%</strong>`;
+    } else hint.textContent = 'Forecast Agent is thinking…';
+
+    document.getElementById('agent-confidence').textContent = s ? Math.round(s.confidence * 100) + '%' : '—';
+    const perishAvg = state.menu.length ? state.menu.reduce((sum, it) => sum + (it.perishability ?? 0.4), 0) / state.menu.length : 0.4;
+    const expectedWaste = Math.round(hc * 0.12 * perishAvg * 0.35);
+    document.getElementById('waste-kg').textContent = fmt(expectedWaste);
+    document.getElementById('waste-delta').textContent = agentN ? `${hc - agentN > 0 ? '+' : ''}${fmt(Math.round((hc - agentN) * 0.12 * 0.35))} kg vs agent baseline` : '—';
+
+    const risk = await window.InstitutionalAPI.agents.wasteRisk(state.institute.id, state.date, state.slot, hc, state.menu);
+    state.wasteRisk = risk;
+    document.getElementById('risk-num').textContent = risk;
+    const fill = document.getElementById('risk-fill');
+    const col = risk < 35 ? '#15803d' : risk < 65 ? '#b45309' : '#dc2626';
+    fill.style.width = Math.min(100, risk) + '%'; fill.style.background = col;
+    document.getElementById('risk-num').style.color = col;
+
+    const anomaly = window.InstitutionalAPI.agents.anomaly(hc, agentN);
+    const aEl = document.getElementById('anomaly');
+    if (anomaly) {
+      aEl.style.display = 'block';
+      aEl.className = `anomaly-box ${anomaly.severity === 'high' ? 'high' : ''}`;
+      aEl.textContent = `⚠ ${anomaly.severity.toUpperCase()} (${anomaly.delta_pct > 0 ? '+' : ''}${anomaly.delta_pct}%): ${anomaly.message}`;
+    } else aEl.style.display = 'none';
+
+    document.getElementById('dr-slot').textContent = `${state.date} · ${state.slot}`;
+    document.getElementById('dr-hc').textContent = `${fmt(hc)} plates`;
+    document.getElementById('dr-risk').textContent = `${risk} / 100`;
+    document.getElementById('autosave-status').textContent = state.dirty ? 'Unsaved (autosaves 20s)' : 'All changes saved';
+  }
+
+  function renderAgentPanel() {
+    const s = state.agentSuggestion;
+    const fEl = document.getElementById('factors');
+    if (!s) { fEl.innerHTML = ''; return; }
+    fEl.innerHTML = s.factors.map(f =>
+      `<span class="factor-chip ${f.delta_pct < 0 ? 'neg' : ''}">${esc(f.label)} ${f.delta_pct > 0 ? '+' : ''}${f.delta_pct}%</span>`
+    ).join('');
+  }
+
+  async function loadSuggestions() {
+    const el = document.getElementById('suggestions');
+    const inv = state.menu.filter(m => m.name).map(m => ({ name: m.name, qty: m.qty }));
+    let list = [];
+    try {
+      list = window.InstitutionalAPI.agents.suggestMenuAsync
+        ? await window.InstitutionalAPI.agents.suggestMenuAsync(inv, 4)
+        : window.InstitutionalAPI.agents.suggestMenu(inv, 4);
+    } catch {
+      list = window.InstitutionalAPI.agents.suggestMenu(inv, 4);
+    }
+    list = Array.isArray(list) ? list : [];
+    el.innerHTML = list.map((s, idxSug) => `
+      <button type="button" class="sug-btn" data-sug="${idxSug}">
+        <div class="sname">${esc(s.name)}</div>
+        <div class="smeta">${s.category} · ₹${s.cost_inr} · ${s.kcal} kcal${s.reuse ? ' · reuses stock' : ''}</div>
+      </button>
+    `).join('');
+    el.querySelectorAll('[data-sug]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.readOnly) return;
+        const s = list[+btn.dataset.sug];
+        state.menu.push({ name: s.name, qty: 1, category: s.category, perishability: s.perishability });
+        state.dirty = true; renderMenu(); recomputeDerived();
+        toast(`Added ${s.name}`, 'success');
+      });
+    });
+  }
+
+  async function savePlan(publish) {
+    if (state.readOnly) return;
+    if (!state.headcount || state.headcount < 1) { toast('Enter a headcount first', 'warn'); return; }
+    try {
+      const menuClean = state.menu.filter(m => (m.name || '').trim().length > 0);
+      const perishAvg = menuClean.length ? menuClean.reduce((s, it) => s + (it.perishability || 0.4), 0) / menuClean.length : 0.4;
+      const plan = {
+        id: state.planId, institute_id: state.institute.id, date: state.date, meal_slot: state.slot,
+        predicted_demand: state.headcount, menu_items: menuClean,
+        expected_waste_kg: Math.round(state.headcount * 0.12 * perishAvg * 0.35),
+        waste_risk_score: state.wasteRisk, agent_suggested: !!state.agentSuggestion,
+        agent_headcount: state.agentSuggestion?.suggested_headcount || null,
+        agent_factors: state.agentSuggestion?.factors || [], weather_snapshot: state.weather || null,
+        status: publish ? 'PUBLISHED' : 'DRAFT'
+      };
+      const saved = await window.InstitutionalAPI.saveMealPlan(plan);
+      state.planId = saved.id; state.dirty = false;
+      if (publish) { await window.InstitutionalAPI.publishMealPlan(saved.id); toast('Plan published — grid updated', 'success'); }
+      else toast('Draft saved', 'success');
+      renderPlanHeader(await window.InstitutionalAPI.getMealPlan(saved.id));
+      await recomputeDerived(); await refreshVariance();
+    } catch (e) { console.error(e); toast('Save failed: ' + (e.message || 'unknown'), 'error'); }
+  }
+
+  async function refreshVariance() {
+    const el = document.getElementById('var-rows');
+    try {
+      const rows = await window.InstitutionalAPI.getMealPlanVariance(state.institute.id, 7);
+      if (!rows.length) { el.innerHTML = '<div class="var-empty">No history yet — publish a plan to start the log.</div>'; return; }
+      el.innerHTML = rows.slice(0, 10).map(r => {
+        const served = r.served || 0, planned = r.planned || 0;
+        const pct = planned ? Math.min(100, Math.round((served / planned) * 100)) : 0;
+        const wp = r.waste_pct ?? null;
+        const wcClass = wp == null ? 'wc-muted' : wp < 8 ? 'wc-good' : wp < 15 ? 'wc-warn' : 'wc-bad';
+        return `<div class="var-row">
+          <span>${esc(r.date || '—')}</span>
+          <span class="var-slot">${esc(r.meal_slot || '—')}</span>
+          <div class="var-bar"><span style="width:${pct}%"></span></div>
+          <span style="text-align:right">${fmt(planned)}</span>
+          <span style="text-align:right">${served ? fmt(served) : '—'}</span>
+          <span class="${wcClass}" style="text-align:right">${wp == null ? '—' : wp + '%'}</span>
         </div>`;
-            }).join('');
-        }
+      }).join('');
+    } catch { el.innerHTML = '<div class="var-empty err">Could not load variance</div>'; }
+  }
 
-        function renderMealTabs() {
-            const el = document.getElementById('meal-tabs');
-            el.innerHTML = MEALS.map(m => `
-        <div class="meal-tab ${m.key === state.slot ? 'active' : ''}" onclick="pickSlot('${m.key}')">
-            <span style="opacity:.75">${m.icon}</span>
-            <span>${m.label}</span>
-        </div>
-    `).join('');
-        }
+  function subscribeLive() {
+    if (state.unsubscribe) state.unsubscribe();
+    const actEl = document.getElementById('activity'), events = [];
+    state.unsubscribe = window.InstitutionalAPI.subscribe(type => {
+      const label = (type || '').replace('bytetobite:', '').replace('-changed', '');
+      events.unshift({ type: label, ts: Date.now() });
+      if (events.length > 30) events.length = 30;
+      actEl.innerHTML = events.map(e => `<div class="act-item"><span class="t">${timeAgo(e.ts)}</span><span>● ${esc(e.type)} event</span></div>`).join('');
+      if (label === 'tallies' || label === 'meal-preps' || label === 'meal-plans') refreshVariance();
+    });
+  }
 
-        window.pickDate = async (ds) => {
-            if (!ds) { document.getElementById('date-picker').showPicker?.(); return; }
-            state.date = ds;
-            document.getElementById('date-picker').value = ds;
-            renderDayStrip();
-            await loadWeather();
-            await loadPlanForSelection();
-        };
+  function startAutosave() {
+    if (state.autosaveTimer) clearInterval(state.autosaveTimer);
+    state.autosaveTimer = setInterval(async () => {
+      if (state.readOnly || !state.dirty || !state.headcount) return;
+      await savePlan(false);
+    }, 20000);
+  }
 
-        window.pickSlot = async (slot) => {
-            state.slot = slot;
-            renderMealTabs();
-            await loadPlanForSelection();
-        };
+  function bindControls() {
+    const hcEl = document.getElementById('headcount');
+    hcEl.addEventListener('input', () => {
+      state.headcount = parseInt(hcEl.value, 10) || 0; state.dirty = true;
+      clearTimeout(hcEl._t); hcEl._t = setTimeout(recomputeDerived, 350);
+    });
+    document.querySelectorAll('.step [data-q]').forEach(btn => btn.addEventListener('click', () => {
+      if (state.readOnly) return;
+      state.headcount = Math.max(0, (state.headcount || 0) + parseInt(btn.dataset.q, 10));
+      hcEl.value = state.headcount; state.dirty = true; recomputeDerived();
+    }));
+    document.getElementById('date-picker').addEventListener('change', e => pickDate(e.target.value));
+    document.getElementById('btn-reset-agent').addEventListener('click', () => {
+      if (state.readOnly || !state.agentSuggestion) return;
+      state.headcount = state.agentSuggestion.suggested_headcount;
+      hcEl.value = state.headcount; state.dirty = true; recomputeDerived();
+      toast('Reset to agent suggestion', 'info');
+    });
+    document.getElementById('btn-save').addEventListener('click', () => savePlan(false));
+    document.getElementById('btn-save-2').addEventListener('click', () => savePlan(false));
+    document.getElementById('btn-publish').addEventListener('click', () => savePlan(true));
+    document.getElementById('btn-publish-2').addEventListener('click', () => savePlan(true));
+    document.getElementById('btn-add-menu').addEventListener('click', () => addMenuRow());
+    document.getElementById('btn-refresh-sug').addEventListener('click', loadSuggestions);
+    document.getElementById('btn-refresh-var').addEventListener('click', refreshVariance);
 
-        // ═══════════════════════════════════════════════════════════════
-        // WEATHER
-        // ═══════════════════════════════════════════════════════════════
-        async function loadWeather() {
-            const loc = state.institute.location || { lat: 20.2961, lng: 85.8245 };
-            const key = `wx:${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
-            try {
-                const cached = JSON.parse(localStorage.getItem(key) || 'null');
-                if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
-                    state.weather = cached.data;
-                    renderWeather();
-                    return;
-                }
-            } catch { }
+    const drawer = document.getElementById('summary-drawer');
+    document.getElementById('btn-drawer').addEventListener('click', () => drawer.classList.toggle('open'));
+    document.addEventListener('mousedown', e => {
+      if (drawer.classList.contains('open') && !drawer.contains(e.target) && !e.target.closest('#btn-drawer')) {
+        drawer.classList.remove('open');
+      }
+    });
+    window.addEventListener('keydown', async e => {
+      if (e.shiftKey && (e.key === 'D' || e.key === 'd') && state.institute) {
+        e.preventDefault();
+        await window.InstitutionalAPI._seedDemoFor(state.institute.id);
+        toast('Demo data seeded', 'success');
+        await loadPlanForSelection(); await refreshVariance();
+      }
+    });
+  }
 
-            try {
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&current=temperature_2m,weather_code,precipitation&timezone=auto`;
-                const res = await fetch(url);
-                const j = await res.json();
-                const data = {
-                    temp_c: j.current?.temperature_2m ?? null,
-                    precip: j.current?.precipitation ?? 0,
-                    code: j.current?.weather_code ?? 0
-                };
-                state.weather = data;
-                try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { }
-                renderWeather();
-            } catch (e) {
-                document.getElementById('wx-desc').textContent = 'unavailable';
-            }
-        }
+  window.pickDate = pickDate;
+  window.pickSlot = pickSlot;
+  window.addMenuRow = addMenuRow;
+  window.removeMenuRow = removeMenuRow;
+  window.updateMenu = updateMenu;
+  window.refreshVariance = refreshVariance;
+  window.loadSuggestions = loadSuggestions;
 
-        function renderWeather() {
-            const w = state.weather;
-            if (!w) return;
-            document.getElementById('wx-temp').textContent = (w.temp_c != null ? Math.round(w.temp_c) : '—') + '°';
-            document.getElementById('wx-desc').textContent = weatherDesc(w.code, w.precip);
-            document.getElementById('wx-loc').textContent = `${state.institute.city || '—'}, ${state.institute.state || '—'}`;
-        }
-        function weatherDesc(code, precip) {
-            if (precip > 0.5) return 'Rain';
-            if (code === 0) return 'Clear';
-            if (code <= 3) return 'Partly cloudy';
-            if (code <= 48) return 'Fog';
-            if (code <= 67) return 'Rain';
-            if (code <= 77) return 'Snow';
-            if (code <= 82) return 'Showers';
-            return 'Cloudy';
-        }
-        function weatherFactor() {
-            const w = state.weather;
-            if (!w) return 0;
-            if (w.precip > 0.5) return -0.03;
-            if (w.temp_c > 38) return 0.02;
-            if (w.temp_c < 12) return -0.01;
-            return 0;
-        }
+  async function boot() {
+    bindControls();
+    try {
+      if (!window.InstitutionalAPI) { toast('Institutional API failed to load', 'error'); return; }
+      const url = new URL(window.location.href);
+      const devMode = url.searchParams.get('dev') === '1';
 
-        // ═══════════════════════════════════════════════════════════════
-        // LOAD PLAN
-        // ═══════════════════════════════════════════════════════════════
-        async function loadPlanForSelection() {
-            try {
-                const plan = await window.InstitutionalAPI.getMealPlanFor(state.institute.id, state.date, state.slot);
-                if (plan) {
-                    state.planId = plan.id;
-                    state.headcount = plan.predicted_demand || 0;
-                    state.menu = Array.isArray(plan.menu_items) ? [...plan.menu_items] : [];
-                    state.dirty = false;
-                    renderPlanHeader(plan);
-                } else {
-                    state.planId = null;
-                    state.headcount = 0;
-                    state.menu = [];
-                    state.dirty = false;
-                    renderPlanHeader(null);
-                }
+      state.session = await window.InstitutionalAPI.getCurrentSession();
+      if (!state.session || !state.session.institute_id) {
+        if (devMode) await autoSeedAndSignIn();
+        else { window.location.href = 'institutional.html'; return; }
+      }
 
-                document.getElementById('headcount').value = 0;
-                renderMenu();
+      state.institute = await window.InstitutionalAPI.getInstitute(state.session.institute_id);
+      if (!state.institute && state.session.code) {
+        state.institute = await window.InstitutionalAPI.getInstituteByCode(state.session.code);
+      }
+      if (!state.institute) {
+        if (devMode) { await autoSeedAndSignIn(); state.institute = await window.InstitutionalAPI.getInstitute(state.session.institute_id); }
+        else { window.location.href = 'institutional.html'; return; }
+      }
 
-                const suggestion = await window.InstitutionalAPI.agents.forecast(
-                    state.institute.id, state.date, state.slot,
-                    { weather_factor: weatherFactor() }
-                );
-                state.agentSuggestion = suggestion;
-                renderAgentPanel();
+      const role = state.institute.admin_designation || 'registrar';
+      state.role = role;
+      state.readOnly = (role === 'auditor');
+      document.getElementById('hdr-institute-name').textContent = state.institute.name || '—';
+      document.getElementById('hdr-institute-code').textContent = state.institute.code || '—';
+      document.getElementById('dr-inst').textContent = state.institute.name || '—';
+      document.getElementById('dr-code').textContent = state.institute.code || '—';
+      document.getElementById('hdr-role').textContent = ({ registrar: 'Registrar', dean: 'Dean', warden: 'Chief Warden', mess_manager: 'Mess Manager', estate_officer: 'Estate Officer', auditor: 'Auditor', other: 'Admin' }[role] || 'Admin').toUpperCase();
 
-                const target = state.headcount || suggestion.suggested_headcount;
-                countUp(document.getElementById('headcount'), 0, target, 900);
-                state.headcount = target;
+      if (state.readOnly) {
+        document.getElementById('readonly-banner').style.display = 'block';
+        ['headcount', 'date-picker', 'btn-save', 'btn-save-2', 'btn-publish', 'btn-publish-2', 'btn-reset-agent', 'btn-add-menu']
+          .forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+        document.querySelectorAll('.step [data-q]').forEach(btn => { btn.disabled = true; });
+      }
+      renderDayStrip();
+      renderMealTabs();
+      document.getElementById('date-picker').value = state.date;
 
-                await recomputeDerived();
-            } catch (e) {
-                console.error(e);
-                toast('Could not load plan', 'error');
-            }
-        }
+      await loadWeather();
+      await loadPlanForSelection();
+      await refreshVariance();
+      await loadSuggestions();
+      subscribeLive();
+      startAutosave();
+    } catch (e) {
+      console.error('Node 01 boot failed:', e);
+      toast('Could not initialise Node 01', 'error');
+    }
+  }
 
-        function renderPlanHeader(plan) {
-            const chip = document.getElementById('status-chip');
-            const meta = document.getElementById('status-meta');
-            const publishBtn = document.getElementById('btn-publish');
-            const saveBtn = document.getElementById('btn-save');
-            if (!plan) {
-                chip.className = 'chip chip-muted';
-                chip.textContent = 'New draft';
-                meta.textContent = 'Not saved yet';
-                publishBtn.innerHTML = '<span class="dot"></span> Publish';
-                saveBtn.textContent = 'Save draft';
-            } else {
-                const st = (plan.status || 'DRAFT').toUpperCase();
-                chip.className = 'chip ' + (st === 'PUBLISHED' ? 'chip-live' : st === 'COMPLETED' ? 'chip-warm' : 'chip-muted');
-                chip.textContent = st.charAt(0) + st.slice(1).toLowerCase();
-                meta.textContent = plan.published_at
-                    ? `Published ${timeAgo(plan.published_at)} ago`
-                    : `Saved ${timeAgo(plan.updated_at || plan.created_at)} ago`;
-                publishBtn.innerHTML = st === 'PUBLISHED' ? '<span class="dot"></span> Republish' : '<span class="dot"></span> Publish';
-                saveBtn.textContent = 'Update draft';
-            }
-        }
-
-        // ═══════════════════════════════════════════════════════════════
-        // MENU
-        // ═══════════════════════════════════════════════════════════════
-        function renderMenu() {
-            const el = document.getElementById('menu-list');
-            const empty = document.getElementById('menu-empty');
-            if (!state.menu.length) {
-                el.innerHTML = '';
-                empty.classList.remove('hidden');
-                return;
-            }
-            empty.classList.add('hidden');
-            el.innerHTML = state.menu.map((item, i) => `
-        <div class="menu-row">
-            <input value="${esc(item.name || '')}" placeholder="Item name" oninput="updateMenu(${i}, 'name', this.value)" />
-            <input type="number" min="1" value="${item.qty || ''}" placeholder="Qty" oninput="updateMenu(${i}, 'qty', this.value)" style="text-align:center; font-variant-numeric:tabular-nums;" />
-            <select onchange="updateMenu(${i}, 'category', this.value)">
-                ${MENU_CATS.map(c => `<option value="${c.key}" ${item.category === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
-            </select>
-            <button class="remove-btn" onclick="removeMenuRow(${i})" title="Remove">
-                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
-        </div>
-    `).join('');
-        }
-
-        window.addMenuRow = (item = null) => {
-            if (state.readOnly) return;
-            state.menu.push(item || { name: '', qty: 1, category: 'staple', perishability: 0.35 });
-            state.dirty = true;
-            renderMenu();
-            recomputeDerived();
-        };
-        window.removeMenuRow = (i) => {
-            if (state.readOnly) return;
-            state.menu.splice(i, 1);
-            state.dirty = true;
-            renderMenu();
-            recomputeDerived();
-        };
-        window.updateMenu = (i, field, val) => {
-            if (state.readOnly) return;
-            const item = state.menu[i];
-            if (!item) return;
-            if (field === 'qty') item.qty = Math.max(1, parseInt(val, 10) || 1);
-            else item[field] = val;
-            if (field === 'category') {
-                const cat = MENU_CATS.find(c => c.key === val);
-                item.perishability = cat ? cat.perish : 0.4;
-            }
-            state.dirty = true;
-            recomputeDerived();
-        };
-
-        // ═══════════════════════════════════════════════════════════════
-        // DERIVED
-        // ═══════════════════════════════════════════════════════════════
-        async function recomputeDerived() {
-            const hc = state.headcount || 0;
-            const suggestion = state.agentSuggestion;
-            const agentN = suggestion?.suggested_headcount || 0;
-
-            const hint = document.getElementById('agent-hint');
-            if (agentN) {
-                const delta = hc - agentN;
-                const dpct = Math.round((delta / agentN) * 100);
-                hint.innerHTML = `Agent suggests <span style="color:#FCD34D; font-weight:600;">${fmt(agentN)}</span> · you are <span style="color:${Math.abs(dpct) > 15 ? '#F87171' : '#5EEAD4'}; font-weight:600;">${dpct > 0 ? '+' : ''}${dpct}%</span>`;
-            } else {
-                hint.textContent = 'Agent is thinking…';
-            }
-
-            document.getElementById('agent-confidence').textContent = suggestion
-                ? Math.round(suggestion.confidence * 100) + '%'
-                : '—';
-
-            const perishAvg = state.menu.length
-                ? state.menu.reduce((s, it) => s + (it.perishability ?? 0.4), 0) / state.menu.length
-                : 0.4;
-            const expectedWaste = Math.round(hc * 0.12 * perishAvg * 0.35);
-            document.getElementById('waste-kg').textContent = fmt(expectedWaste);
-            const delta = hc - agentN;
-            document.getElementById('waste-delta').innerHTML = agentN
-                ? `${delta > 0 ? '+' : ''}${fmt(Math.round(delta * 0.12 * 0.35))} kg vs agent baseline`
-                : '—';
-
-            const risk = await window.InstitutionalAPI.agents.wasteRisk(
-                state.institute.id, state.date, state.slot, hc, state.menu
-            );
-            state.wasteRisk = risk;
-            document.getElementById('risk-num').textContent = risk;
-            const fill = document.getElementById('risk-fill');
-            const color = risk < 35 ? '#5EEAD4' : risk < 65 ? '#FCD34D' : '#F87171';
-            fill.style.width = Math.min(100, risk) + '%';
-            fill.style.background = color;
-            document.getElementById('risk-num').style.color = color;
-
-            const anomaly = window.InstitutionalAPI.agents.anomaly(hc, agentN);
-            const aEl = document.getElementById('anomaly');
-            if (anomaly) {
-                aEl.classList.remove('hidden');
-                aEl.className = 'mt-4 liquid-glass rounded-xl px-4 py-3 text-xs leading-relaxed anomaly-enter';
-                const col = anomaly.severity === 'high' ? '#F87171' : '#FCD34D';
-                aEl.innerHTML = `<div style="color:${col}; font-weight:600;">⚠ ${anomaly.severity === 'high' ? 'High' : 'Medium'} deviation · ${anomaly.delta_pct > 0 ? '+' : ''}${anomaly.delta_pct}%</div><div style="color:rgba(255,255,255,0.75); margin-top:4px;">${esc(anomaly.message)}</div>`;
-            } else {
-                aEl.classList.add('hidden');
-            }
-
-            document.getElementById('autosave-status').textContent = state.dirty
-                ? 'Unsaved · autosaves every 20s'
-                : 'All changes saved';
-        }
-
-        // ═══════════════════════════════════════════════════════════════
-        // AGENT PANEL
-        // ═══════════════════════════════════════════════════════════════
-        function renderAgentPanel() {
-            const s = state.agentSuggestion;
-            const fEl = document.getElementById('factors');
-            if (!s) {
-                fEl.innerHTML = `<span class="text-white/35 text-xs">Waiting…</span>`;
-                return;
-            }
-            fEl.innerHTML = s.factors.map(f => {
-                const neg = f.delta_pct < 0;
-                return `<span class="factor-chip ${neg ? 'neg' : ''}">${esc(f.label)} · ${f.delta_pct > 0 ? '+' : ''}${f.delta_pct}%</span>`;
-            }).join('');
-        }
-
-        async function loadSuggestions() {
-            const el = document.getElementById('suggestions');
-            const inventory = state.menu.filter(m => m.name).map(m => ({ name: m.name, qty: m.qty }));
-            const suggestions = window.InstitutionalAPI.agents.suggestMenu(inventory, 4);
-            el.innerHTML = suggestions.map(s => `
-        <button onclick='addFromSuggestion(${JSON.stringify(JSON.stringify(s))})' class="suggestion-btn">
-            <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <div class="text-white text-[12.5px] font-medium truncate">${esc(s.name)}</div>
-                    <div class="text-[10px] text-white/45 mt-0.5">
-                        ${s.category} · ₹${s.cost_inr} · ${s.kcal} kcal
-                        ${s.reuse ? ' · <span style="color:#5EEAD4">reuses stock</span>' : ''}
-                    </div>
-                </div>
-                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-white/30 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            </div>
-        </button>
-    `).join('');
-        }
-
-        window.addFromSuggestion = (raw) => {
-            if (state.readOnly) return;
-            try {
-                const s = JSON.parse(raw);
-                state.menu.push({ name: s.name, qty: 1, category: s.category, perishability: s.perishability });
-                state.dirty = true;
-                renderMenu();
-                recomputeDerived();
-                toast(`Added ${s.name}`, 'success');
-            } catch { }
-        };
-
-        // ═══════════════════════════════════════════════════════════════
-        // INPUTS + BUTTONS
-        // ═══════════════════════════════════════════════════════════════
-        function bindInputs() {
-            const hcEl = document.getElementById('headcount');
-            hcEl.addEventListener('input', () => {
-                state.headcount = parseInt(hcEl.value, 10) || 0;
-                state.dirty = true;
-                clearTimeout(hcEl._t);
-                hcEl._t = setTimeout(recomputeDerived, 350);
-            });
-
-            document.getElementById('date-picker').addEventListener('change', (e) => pickDate(e.target.value));
-
-            window.addEventListener('keydown', async (e) => {
-                if (e.shiftKey && (e.key === 'D' || e.key === 'd') && state.institute) {
-                    e.preventDefault();
-                    try {
-                        await window.InstitutionalAPI._seedDemoFor(state.institute.id);
-                        toast('Demo data seeded', 'success');
-                        await loadPlanForSelection();
-                        await refreshVariance();
-                    } catch (err) { console.warn(err); }
-                }
-            });
-        }
-
-        function bindButtons() {
-            document.getElementById('btn-reset-agent').addEventListener('click', () => {
-                if (state.readOnly || !state.agentSuggestion) return;
-                const from = state.headcount;
-                const to = state.agentSuggestion.suggested_headcount;
-                state.headcount = to;
-                state.dirty = true;
-                countUp(document.getElementById('headcount'), from, to, 600);
-                recomputeDerived();
-                toast('Reset to agent suggestion', 'info');
-            });
-            document.getElementById('btn-save').addEventListener('click', () => savePlan(false));
-            document.getElementById('btn-publish').addEventListener('click', () => savePlan(true));
-        }
-
-        function applyReadOnly() {
-            if (!state.readOnly) return;
-            ['headcount', 'date-picker'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = true;
-            });
-            ['btn-save', 'btn-publish', 'btn-reset-agent'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = true;
-            });
-        }
-
-        // ═══════════════════════════════════════════════════════════════
-        // SAVE / PUBLISH
-        // ═══════════════════════════════════════════════════════════════
-        async function savePlan(publish) {
-            if (state.readOnly) return;
-            if (!state.headcount || state.headcount < 1) {
-                toast('Enter a headcount first', 'warn');
-                return;
-            }
-            try {
-                const menuClean = state.menu.filter(m => (m.name || '').trim().length > 0);
-                const plan = {
-                    id: state.planId,
-                    institute_id: state.institute.id,
-                    date: state.date,
-                    meal_slot: state.slot,
-                    predicted_demand: state.headcount,
-                    menu_items: menuClean,
-                    expected_waste_kg: Math.round(state.headcount * 0.12 * (menuClean.length ? menuClean.reduce((s, it) => s + (it.perishability || 0.4), 0) / menuClean.length : 0.4) * 0.35),
-                    waste_risk_score: state.wasteRisk,
-                    agent_suggested: !!state.agentSuggestion,
-                    agent_headcount: state.agentSuggestion?.suggested_headcount || null,
-                    agent_factors: state.agentSuggestion?.factors || [],
-                    weather_snapshot: state.weather || null,
-                    status: publish ? 'PUBLISHED' : 'DRAFT'
-                };
-
-                const saved = await window.InstitutionalAPI.saveMealPlan(plan);
-                state.planId = saved.id;
-                state.dirty = false;
-
-                if (publish) {
-                    await window.InstitutionalAPI.publishMealPlan(saved.id);
-                    toast('Plan published — grid updated', 'success');
-                } else {
-                    toast('Draft saved', 'success');
-                }
-
-                renderPlanHeader(await window.InstitutionalAPI.getMealPlan(saved.id));
-                await recomputeDerived();
-                await refreshVariance();
-            } catch (e) {
-                console.error(e);
-                toast('Save failed: ' + (e.message || 'unknown'), 'error');
-            }
-        }
-
-        function startAutosave() {
-            if (state.autosaveTimer) clearInterval(state.autosaveTimer);
-            state.autosaveTimer = setInterval(async () => {
-                if (state.readOnly || !state.dirty || !state.headcount) return;
-                await savePlan(false);
-            }, 20000);
-        }
-
-        // ═══════════════════════════════════════════════════════════════
-        // VARIANCE
-        // ═══════════════════════════════════════════════════════════════
-        async function refreshVariance() {
-            const el = document.getElementById('var-rows');
-            try {
-                const rows = await window.InstitutionalAPI.getMealPlanVariance(state.institute.id, 7);
-                if (!rows.length) {
-                    el.innerHTML = `<div class="px-6 py-8 text-center text-white/35 text-xs">No history yet — publish a plan to start the log.</div>`;
-                    return;
-                }
-                el.innerHTML = rows.slice(0, 10).map(r => {
-                    const served = r.served || 0;
-                    const planned = r.planned || 0;
-                    const pct = planned ? Math.min(100, Math.round((served / planned) * 100)) : 0;
-                    const wastePct = r.waste_pct ?? null;
-                    const wasteColor = wastePct == null ? 'rgba(255,255,255,0.4)' : wastePct < 8 ? '#5EEAD4' : wastePct < 15 ? '#FCD34D' : '#F87171';
-                    return `<div class="var-row">
-                <span style="color:rgba(255,255,255,0.75); font-size:11.5px; font-variant-numeric:tabular-nums;">${esc(r.date || '—')}</span>
-                <span style="color:rgba(255,255,255,0.55); font-size:10.5px; text-transform:uppercase;">${esc(r.meal_slot || '—')}</span>
-                <div style="height:3px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
-                    <div style="height:100%; width:${pct}%; background:linear-gradient(90deg,#5EEAD4,#FF724C); border-radius:999px;"></div>
-                </div>
-                <span style="color:rgba(255,255,255,0.9); font-size:11.5px; text-align:right; font-variant-numeric:tabular-nums;">${fmt(planned)}</span>
-                <span style="color:rgba(255,255,255,0.9); font-size:11.5px; text-align:right; font-variant-numeric:tabular-nums;">${served ? fmt(served) : '—'}</span>
-                <span style="font-size:11.5px; text-align:right; color:${wasteColor}; font-variant-numeric:tabular-nums;">${wastePct == null ? '—' : wastePct + '%'}</span>
-            </div>`;
-                }).join('');
-            } catch (e) {
-                el.innerHTML = `<div class="px-6 py-8 text-center text-red-300/60 text-xs">Could not load variance</div>`;
-            }
-        }
-        window.refreshVariance = refreshVariance;
-
-        // ═══════════════════════════════════════════════════════════════
-        // SUBSCRIBE
-        // ═══════════════════════════════════════════════════════════════
-        function subscribeLive() {
-            if (state.unsubscribe) state.unsubscribe();
-            const actEl = document.getElementById('activity');
-            const events = [];
-
-            state.unsubscribe = window.InstitutionalAPI.subscribe((type) => {
-                const label = (type || '').replace('bytetobite:', '').replace('-changed', '');
-                events.unshift({ type: label, ts: Date.now() });
-                if (events.length > 30) events.length = 30;
-
-                actEl.innerHTML = events.map(e => `
-            <div class="activity-item">
-                <span class="activity-time">${timeAgo(e.ts)}</span>
-                <span><span style="color:#5EEAD4">●</span> ${esc(e.type)} event</span>
-            </div>
-        `).join('');
-
-                if (label === 'tallies' || label === 'meal-preps' || label === 'meal-plans') {
-                    refreshVariance();
-                }
-            });
-
-            actEl.innerHTML = `<div class="activity-item"><span class="activity-time">now</span><span><span style="color:#5EEAD4">●</span> listening for grid events</span></div>`;
-        }
-    </script>
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
 </body>
-
 </html>

@@ -1401,8 +1401,20 @@ async def agent_forecast(institute: str, date: str, slot: str,
                          weather_factor: float = 0.0, exam_window: bool = False,
                          event: bool = False):
     iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", institute)
-    plans = await fetch("SELECT * FROM meal_plans WHERE institute_id=$1 AND status='COMPLETED'", iid)
+    plans = await fetch("SELECT * FROM meal_plans WHERE institute_id=$1 AND status='COMPLETED'", iid) if iid is not None else []
     return forecast_agent([serialize_row(p) for p in plans], date, slot, weather_factor, exam_window, event)
+
+
+@app.post("/api/agents/waste-risk")
+async def agent_waste_risk(body: dict):
+    inst = body.get("institute_id") or body.get("institute")
+    iid = await fetchval("SELECT id FROM institutes WHERE id::text=$1 OR code=$1", str(inst)) if inst is not None else None
+    plans = await fetch(
+        "SELECT * FROM meal_plans WHERE institute_id=$1 ORDER BY plan_date DESC LIMIT 30", iid
+    ) if iid is not None else []
+    planned = int(body.get("planned_headcount") or body.get("planned") or 0)
+    menu = body.get("menu_items") or body.get("menu") or []
+    return {"waste_risk_score": waste_risk_agent([serialize_row(p) for p in plans], planned, menu)}
 
 
 @app.post("/api/agents/menu-suggest")
