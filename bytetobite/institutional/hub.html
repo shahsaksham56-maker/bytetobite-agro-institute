@@ -562,24 +562,6 @@
         }
 
         /* ═══════════════════════════════════════════════════════════════
-           SMOOTH SCROLL — exact Gravity feel
-           ═══════════════════════════════════════════════════════════════ */
-        let targetScroll = window.scrollY;
-        let currentScroll = window.scrollY;
-        const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
-        window.addEventListener('wheel', (e) => {
-            targetScroll += e.deltaY;
-            targetScroll = Math.max(0, Math.min(maxScroll(), targetScroll));
-        }, { passive: true });
-        function smoothScrollLoop() {
-            currentScroll += (targetScroll - currentScroll) * 0.09;
-            if (Math.abs(targetScroll - currentScroll) < 0.5) currentScroll = targetScroll;
-            window.scrollTo(0, currentScroll);
-            requestAnimationFrame(smoothScrollLoop);
-        }
-        smoothScrollLoop();
-
-        /* ═══════════════════════════════════════════════════════════════
            GLOBAL STATE
            ═══════════════════════════════════════════════════════════════ */
         const control = { progress: 0, started: true };
@@ -623,8 +605,6 @@
             if (!scrollTicking) { requestAnimationFrame(updateScrollProgress); scrollTicking = true; }
         }, { passive: true });
         window.addEventListener('resize', () => {
-            targetScroll = window.scrollY;
-            currentScroll = window.scrollY;
             updateScrollProgress();
         });
         updateScrollProgress();
