@@ -7,7 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="preload" href="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184711_d059fa76-242b-4d56-897a-73776729d4f7.mp4" as="video" type="video/mp4" crossorigin>
+<link rel="preconnect" href="https://d8j0ntlcm91z4.cloudfront.net">
+<link rel="preconnect" href="https://images.higgs.ai">
+<link rel="dns-prefetch" href="https://d8j0ntlcm91z4.cloudfront.net">
 <style>
 :root{
   --stage:#0a0c10;
@@ -100,26 +102,30 @@ input,select{color-scheme:dark}
 }
 
 /* ---------- sections ---------- */
-.track{position:fixed;inset:0;will-change:transform;transition:transform .8s var(--ease-scroll)}
-.sec{position:absolute;left:0;width:100%;height:100vh;overflow:hidden;background:var(--stage)}
+.track{position:fixed;inset:0;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform;transition:transform .78s var(--ease-scroll)}
+.sec{position:absolute;left:0;width:100%;height:100vh;overflow:hidden;background:var(--stage);contain:layout paint style;isolation:isolate;backface-visibility:hidden}
 .sec:nth-of-type(1){top:0}
 .sec:nth-of-type(2){top:100vh}
 .sec:nth-of-type(3){top:200vh}
 .s1{--sec-accent:#facc15;--sec-bright:#fde047;--sec-deep:#ca8a04;--sec-ink:#111827;--sec-glow:rgba(250,204,21,.28)}
 .s2{--sec-accent:#22c55e;--sec-bright:#4ade80;--sec-deep:#15803d;--sec-ink:#052e16;--sec-glow:rgba(34,197,94,.28)}
 .s3{--sec-accent:#3b82f6;--sec-bright:#60a5fa;--sec-deep:#1d4ed8;--sec-ink:#ffffff;--sec-glow:rgba(59,130,246,.3)}
-.media{position:absolute;inset:0}
-.media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.media{position:absolute;inset:0;contain:strict;transform:translate3d(0,0,0)}
+.media img,.media video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;
+  transform:translate3d(0,0,0);backface-visibility:hidden;will-change:opacity;
+  transition:opacity .42s cubic-bezier(.22,1,.36,1)
+}
 .media video{opacity:0}
 .media.playing video,.media.done video{opacity:1}
 .media .end{opacity:0}
 .media.done .end{opacity:1}
 .sec::before{
-  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;transform:translateZ(0);
   background:radial-gradient(62% 72% at 86% 18%, var(--sec-glow), transparent 72%)
 }
 .sec::after{
-  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;transform:translateZ(0);
   background:
     linear-gradient(180deg,rgba(10,12,16,.84) 0%,rgba(10,12,16,.24) 24%,rgba(10,12,16,0) 38%),
     linear-gradient(90deg,rgba(10,12,16,.93) 0%,rgba(10,12,16,.80) 46%,rgba(10,12,16,.20) 74%,rgba(10,12,16,0) 100%)
@@ -134,11 +140,11 @@ input,select{color-scheme:dark}
     linear-gradient(180deg,rgba(6,14,32,.88) 0%,rgba(6,14,32,.26) 24%,rgba(6,14,32,0) 38%),
     linear-gradient(90deg,rgba(6,14,32,.93) 0%,rgba(8,18,42,.80) 48%,rgba(8,18,42,.22) 76%,rgba(8,18,42,0) 100%)
 }
-.copy{position:absolute;z-index:3;left:calc(72*var(--u));width:calc(720*var(--u))}
-.copy > *{opacity:0}
-.sec.shown .copy > *{opacity:1;transition:opacity .35s ease-out}
-.sec.shown .copy > *:nth-child(2){transition-delay:.05s}
-.sec.shown .copy > *:nth-child(n+3){transition-delay:.09s}
+.copy{position:absolute;z-index:3;left:calc(72*var(--u));width:calc(720*var(--u));transform:translate3d(0,0,0)}
+.copy > *{opacity:0;transform:translate3d(0,8px,0)}
+.sec.shown .copy > *{opacity:1;transform:translate3d(0,0,0);transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1)}
+.sec.shown .copy > *:nth-child(2){transition-delay:.04s}
+.sec.shown .copy > *:nth-child(n+3){transition-delay:.08s}
 .s1 .copy{top:calc(174*var(--u))}
 .s2 .copy{top:calc(172*var(--u));width:calc(810*var(--u))}
 .s3 .copy{top:calc(172*var(--u));width:calc(860*var(--u))}
@@ -213,13 +219,20 @@ input,select{color-scheme:dark}
 .price-input::-webkit-outer-spin-button,.price-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .price-input[type=number]{-moz-appearance:textfield}
 .hc-unit{font-family:var(--script);font-size:calc(28*var(--u));color:var(--sec-bright)}
-.agent-hint{font-size:calc(14*var(--u));color:rgba(255,255,255,.86);margin-top:calc(8*var(--u))}
+.hc-conf{
+  display:inline-flex;align-items:baseline;gap:calc(8*var(--u));
+  font-family:var(--caps);font-weight:700;font-size:calc(14.5*var(--u));letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(255,255,255,.92);padding:calc(5*var(--u)) calc(14*var(--u));border-radius:999px;
+  border:1.5px solid rgba(253,224,71,.48);background:rgba(255,255,255,.08)
+}
+.hc-conf strong{font-family:var(--sans);font-weight:800;font-size:calc(19*var(--u));color:var(--sec-bright);letter-spacing:0}
+.agent-hint{font-size:calc(14.5*var(--u));color:rgba(255,255,255,.88);margin-top:calc(8*var(--u))}
 .agent-hint strong{color:var(--sec-bright);font-weight:700}
 .factor-row{display:flex;flex-wrap:wrap;gap:calc(8*var(--u));margin-top:calc(10*var(--u))}
 .factor-chip{
-  font-family:var(--caps);font-weight:700;font-size:calc(10*var(--u));letter-spacing:.08em;
-  padding:calc(5*var(--u)) calc(12*var(--u));border-radius:999px;
-  border:1.5px solid var(--sec-bright);background:rgba(255,255,255,.94);color:#111827
+  font-family:var(--caps);font-weight:800;font-size:calc(13*var(--u));letter-spacing:.06em;
+  padding:calc(7*var(--u)) calc(16*var(--u));border-radius:999px;
+  border:1.5px solid var(--sec-bright);background:rgba(255,255,255,.96);color:#111827
 }
 .factor-chip.neg{border-color:#facc15;background:rgba(250,204,21,.18);color:#fef08a}
 .anomaly-box{
@@ -289,7 +302,7 @@ input,select{color-scheme:dark}
 .s3 .panel-head button{background:#dbeafe;color:#1e40af}
 .s3 .panel-head button:hover{background:#bfdbfe}
 .scroll-area{
-  max-height:calc(196*var(--u));overflow-y:auto;padding-right:calc(4*var(--u))
+  max-height:calc(234*var(--u));overflow-y:auto;padding-right:calc(4*var(--u))
 }
 .scroll-area::-webkit-scrollbar{width:5px}
 .scroll-area::-webkit-scrollbar-thumb{background:var(--sec-accent);border-radius:999px}
@@ -312,7 +325,7 @@ input,select{color-scheme:dark}
 .menu-empty{font-size:calc(12.5*var(--u));font-weight:600;color:#166534;padding:calc(14*var(--u)) 0;text-align:center}
 
 .sug-btn{
-  width:100%;text-align:left;padding:calc(9*var(--u)) calc(11*var(--u));border-radius:calc(9*var(--u));
+  width:100%;text-align:left;padding:calc(7*var(--u)) calc(11*var(--u));border-radius:calc(9*var(--u));
   border:1.5px solid #bbf7d0;background:#f0fdf4;margin-bottom:calc(6*var(--u));transition:border-color .2s,background .2s
 }
 .sug-btn:hover{border-color:#16a34a;background:#dcfce7}
@@ -404,11 +417,8 @@ input,select{color-scheme:dark}
   .title{font-size:calc(30*var(--m))}
   .title .script-word{font-size:calc(38*var(--m))}
   .desc{font-size:calc(13*var(--m));margin-top:calc(8*var(--m))}
-  .readonly-banner{
-  margin-bottom:calc(8*var(--u));padding:calc(7*var(--u)) calc(12*var(--u));border-radius:calc(9*var(--u));
-  border:1.5px solid #facc15;background:rgba(250,204,21,.16);color:#fef08a;font-size:calc(12*var(--u));font-weight:700
-}
-.eyebrow{font-size:calc(10*var(--m));margin-bottom:calc(6*var(--m))}
+  .readonly-banner{margin-bottom:calc(6*var(--m));padding:calc(6*var(--m)) calc(10*var(--m));font-size:calc(11*var(--m))}
+  .eyebrow{font-size:calc(10*var(--m));margin-bottom:calc(6*var(--m))}
   .controls-bar{margin-top:calc(12*var(--m));gap:calc(8*var(--m))}
   .day-strip{overflow-x:auto;max-width:100%}
   .day-pill{width:calc(40*var(--m));height:calc(42*var(--m));flex-shrink:0}
@@ -416,8 +426,10 @@ input,select{color-scheme:dark}
   .opts button{height:calc(38*var(--m));padding:0 calc(13*var(--m));font-size:calc(12.5*var(--m))}
   .price-input{font-size:calc(36*var(--m));width:calc(140*var(--m))}
   .hc-unit{font-size:calc(18*var(--m))}
-  .agent-hint{font-size:calc(12*var(--m))}
-  .factor-chip{font-size:calc(9.5*var(--m))}
+  .hc-conf{font-size:calc(12*var(--m));padding:calc(4*var(--m)) calc(10*var(--m))}
+  .hc-conf strong{font-size:calc(15*var(--m))}
+  .agent-hint{font-size:calc(12.5*var(--m))}
+  .factor-chip{font-size:calc(11.5*var(--m));padding:calc(5*var(--m)) calc(12*var(--m))}
   .row{margin-top:calc(12*var(--m));gap:calc(8*var(--m))}
   .step{width:calc(116*var(--m));height:calc(42*var(--m));padding:0 calc(12*var(--m));font-size:calc(15*var(--m))}
   .add,.btn-outline{height:calc(42*var(--m));padding:0 calc(16*var(--m));font-size:calc(14*var(--m));min-width:0}
@@ -479,9 +491,9 @@ input,select{color-scheme:dark}
   <!-- SECTION 1: FORECAST & HEADCOUNT -->
   <section class="sec s1" data-reveal="1.2">
     <div class="media">
-      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184622_013f0a17-3d41-49a1-882a-6078dee5193c.png&w=1920&q=85" alt="">
+      <img class="start" loading="eager" decoding="async" fetchpriority="high" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184622_013f0a17-3d41-49a1-882a-6078dee5193c.png&w=1920&q=85" alt="">
       <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184711_d059fa76-242b-4d56-897a-73776729d4f7.mp4"></video>
-      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184531_4c1d66bb-d81d-4b3f-a4df-5b0837613dc9.png&w=1920&q=85" alt="Kitchen planning background">
+      <img class="end" loading="lazy" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184531_4c1d66bb-d81d-4b3f-a4df-5b0837613dc9.png&w=1920&q=85" alt="Kitchen planning background">
     </div>
     <div class="copy">
       <div id="readonly-banner" class="readonly-banner" style="display:none">
@@ -505,7 +517,7 @@ input,select{color-scheme:dark}
       <div class="hc-wrap">
         <input id="headcount" type="number" min="0" step="10" value="0" class="price-input" aria-label="Planned headcount" />
         <span class="hc-unit">plates</span>
-        <span class="eyebrow" style="margin-bottom:0">Confidence <strong id="agent-confidence" style="color:var(--cream)">—</strong></span>
+        <span class="hc-conf">Confidence <strong id="agent-confidence">—</strong></span>
       </div>
 
       <div id="agent-hint" class="agent-hint">Forecast Agent is thinking…</div>
@@ -535,9 +547,9 @@ input,select{color-scheme:dark}
   <!-- SECTION 2: MENU & WASTE RISK -->
   <section class="sec s2" data-reveal="1.2">
     <div class="media">
-      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184624_3c9880c6-a7ed-4338-865e-1dee58fff0a8.png&w=1920&q=85" alt="">
-      <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184714_1d925bed-7735-4b54-88fb-7e8dd1e6fd54.mp4"></video>
-      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184537_8af92c4e-97aa-4845-a6ca-0ce8ff63b28f.png&w=1920&q=85" alt="Menu and waste risk background">
+      <img class="start" loading="lazy" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184624_3c9880c6-a7ed-4338-865e-1dee58fff0a8.png&w=1920&q=85" alt="">
+      <video muted playsinline preload="none" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184714_1d925bed-7735-4b54-88fb-7e8dd1e6fd54.mp4"></video>
+      <img class="end" loading="lazy" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184537_8af92c4e-97aa-4845-a6ca-0ce8ff63b28f.png&w=1920&q=85" alt="Menu and waste risk background">
     </div>
     <div class="copy">
       <h2 class="title">Menu &amp;<span class="script-word">Waste Risk.</span></h2>
@@ -587,9 +599,9 @@ input,select{color-scheme:dark}
   <!-- SECTION 3: 7-DAY VARIANCE & LIVE GRID -->
   <section class="sec s3" data-reveal="1.2">
     <div class="media">
-      <img class="start" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184626_0ba33727-a4ae-48c6-956b-b7b21f6a337d.png&w=1920&q=85" alt="">
-      <video muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184718_b4dc50b9-9931-46a3-929a-765435f3cb91.mp4"></video>
-      <img class="end" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184544_ef140212-c090-4256-a78a-b814a7214469.png&w=1920&q=85" alt="Variance and grid telemetry background">
+      <img class="start" loading="lazy" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184626_0ba33727-a4ae-48c6-956b-b7b21f6a337d.png&w=1920&q=85" alt="">
+      <video muted playsinline preload="none" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184718_b4dc50b9-9931-46a3-929a-765435f3cb91.mp4"></video>
+      <img class="end" loading="lazy" decoding="async" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184544_ef140212-c090-4256-a78a-b814a7214469.png&w=1920&q=85" alt="Variance and grid telemetry background">
     </div>
     <div class="copy">
       <h2 class="title">7-Day<span class="script-word">Variance.</span></h2>
@@ -663,41 +675,105 @@ input,select{color-scheme:dark}
     placeLine();
   }
 
+  let warmed = false;
+  function warmVideos() {
+    if (warmed) return;
+    warmed = true;
+    secs.slice(1).forEach((sec, k) => {
+      setTimeout(() => {
+        sec.querySelectorAll('img').forEach(img => { img.loading = 'eager'; });
+        const vid = sec.querySelector('video');
+        if (vid && vid.preload !== 'auto') { vid.preload = 'auto'; }
+      }, k * 450);
+    });
+  }
+
   function build(i) {
     const s = secs[i];
     const m = s.querySelector('.media');
     const v = m.querySelector('video');
-    if (s.dataset.built) return;
+    // Pause any off-screen videos so hardware decoder stays free for active slide
+    secs.forEach((other, k) => {
+      if (k !== i) {
+        const ov = other.querySelector('video');
+        if (ov && !ov.paused) try { ov.pause(); } catch (_) {}
+      }
+    });
+
+    if (s.dataset.built) {
+      s.classList.add('shown');
+      if (!m.classList.contains('done')) {
+        m.classList.add('done');
+        setTimeout(() => m.classList.remove('playing'), 420);
+      }
+      return;
+    }
     s.dataset.built = '1';
 
     const reveal = parseFloat(s.dataset.reveal) || 0;
-    const finish = () => {
-      m.classList.remove('playing');
-      m.classList.add('done');
+    let shown = false;
+    let revTimer = 0;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      clearTimeout(revTimer);
       s.classList.add('shown');
+    };
+    const finish = () => {
+      show();
+      m.classList.add('done');
+      setTimeout(() => m.classList.remove('playing'), 420);
     };
 
     if (RM.matches) { finish(); return; }
 
-    let shown = false;
-    const show = () => { if (!shown) { shown = true; s.classList.add('shown'); } };
-    const tick = () => {
-      if (v.currentTime >= reveal) show();
-      if (!v.ended && !m.classList.contains('done')) requestAnimationFrame(tick);
+    // Ensure foreground UI becomes crisp smoothly even before large video finishes buffering
+    revTimer = setTimeout(show, 650);
+
+    const startPlayback = () => {
+      if (idx !== i) return;
+      if (v.currentTime > 0.08) { try { v.currentTime = 0; } catch (_) {} }
+      const p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(finish);
     };
 
-    try { v.currentTime = 0; } catch (_) {}
-    const p = v.play();
-    if (p && typeof p.catch === 'function') p.catch(finish);
+    const onPlay = () => {
+      m.classList.add('playing');
+      warmVideos();
+      clearTimeout(revTimer);
+      const msLeft = Math.max(0, (reveal - (v.currentTime || 0)) * 1000);
+      revTimer = setTimeout(show, Math.min(msLeft, 1200));
+    };
 
-    const onPlay = () => { m.classList.add('playing'); requestAnimationFrame(tick); };
-    if (!v.paused) onPlay();
-    else v.addEventListener('playing', onPlay, { once: true });
+    const onTime = () => {
+      if (v.currentTime >= reveal) {
+        show();
+        v.removeEventListener('timeupdate', onTime);
+      }
+    };
 
-    v.addEventListener('ended', () => { show(); finish(); }, { once: true });
+    v.addEventListener('playing', onPlay, { once: true });
+    v.addEventListener('timeupdate', onTime);
+    v.addEventListener('ended', () => {
+      v.removeEventListener('timeupdate', onTime);
+      finish();
+    }, { once: true });
+
+    // Upgrade preload if this slide wasn't warmed yet, then wait for buffer readiness before playing
+    if (v.preload !== 'auto') { v.preload = 'auto'; }
+    if (v.readyState >= 4) {
+      startPlayback();
+    } else {
+      let played = false;
+      const tryOnce = () => { if (!played) { played = true; startPlayback(); } };
+      v.addEventListener('canplaythrough', tryOnce, { once: true });
+      v.addEventListener('canplay', () => setTimeout(tryOnce, 280), { once: true });
+      setTimeout(tryOnce, 3500);
+    }
+
     setTimeout(() => {
       if (!m.classList.contains('playing') && !m.classList.contains('done')) finish();
-    }, 3500);
+    }, 9000);
   }
 
   function go(dir) { goTo(idx + dir); }
@@ -706,17 +782,25 @@ input,select{color-scheme:dark}
     i = Math.max(0, Math.min(secs.length - 1, i));
     if (i === idx || busy) return;
     busy = true;
+    secs.forEach((other, k) => {
+      if (k !== i) {
+        const ov = other.querySelector('video');
+        if (ov && !ov.paused) try { ov.pause(); } catch (_) {}
+      }
+    });
     idx = i;
     setTab(i);
-    track.style.transform = `translateY(${-i * 100}vh)`;
-    const land = RM.matches ? 0 : 800;
+    track.style.transform = `translate3d(0,${-i * 100}vh,0)`;
+    const land = RM.matches ? 0 : 780;
     setTimeout(() => { busy = false; build(i); }, land);
   }
 
   let lastStep = -1e9;
   let wheelLockDir = 0;
   let wheelIdleTimer = 0;
+  let wheelAcc = 0;
   let innerScrollTs = 0;
+  let innerScrollDir = 0;
 
   function step(dir) {
     if ((dir < 0 && idx === 0) || (dir > 0 && idx === secs.length - 1)) return;
@@ -727,29 +811,48 @@ input,select{color-scheme:dark}
 
   addEventListener('wheel', e => {
     const now = performance.now();
+    let dy = e.deltaY;
+    let dx = e.deltaX;
+    if (e.deltaMode === 1) { dy *= 33; dx *= 33; }
+    else if (e.deltaMode === 2) { dy *= innerHeight; dx *= innerWidth; }
+
+    // Ignore horizontal pan swipes so they never invert vertical page scroll direction
+    if (Math.abs(dx) > Math.abs(dy) * 1.4 && Math.abs(dy) < 6) return;
+    if (Math.abs(dy) < 0.25) return;
+
     const scroller = e.target.closest?.('.scroll-area');
     if (scroller && scroller.scrollHeight > scroller.clientHeight + 2) {
-      const atTop = scroller.scrollTop <= 0 && e.deltaY < 0;
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2 && e.deltaY > 0;
-      if (!atTop && !atBottom) { innerScrollTs = now; return; }
-      if (now - innerScrollTs < 320) { e.preventDefault(); return; }
+      const atTop = scroller.scrollTop <= 2 && dy < 0;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2 && dy > 0;
+      const sDir = dy > 0 ? 1 : -1;
+      if (!atTop && !atBottom) { innerScrollTs = now; innerScrollDir = sDir; return; }
+      if (now - innerScrollTs < 240 && innerScrollDir === sDir) { e.preventDefault(); return; }
     }
     e.preventDefault();
-    let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (e.deltaMode === 1) d *= 33;
-    else if (e.deltaMode === 2) d *= innerHeight;
 
-    // Keep gesture locked while trackpad/smooth wheel emits events within 220ms
+    // Keep gesture locked while same-gesture trackpad inertia streams (< 180ms gaps)
     clearTimeout(wheelIdleTimer);
-    wheelIdleTimer = setTimeout(() => { wheelLockDir = 0; }, 220);
+    wheelIdleTimer = setTimeout(() => { wheelLockDir = 0; wheelAcc = 0; }, 180);
 
-    if (Math.abs(d) < 4) return;
-    const dir = d > 0 ? 1 : -1;
+    const dir = dy > 0 ? 1 : -1;
 
-    // Ignore all inertial tail events from an already-handled gesture
-    if (busy || now - lastStep < 900) return;
+    // Opposing scroll direction breaks inertia lock once transition settles
+    if (wheelLockDir !== 0 && wheelLockDir !== dir && !busy) {
+      wheelLockDir = 0;
+      wheelAcc = 0;
+    }
+
     if (wheelLockDir === dir) return;
 
+    wheelAcc += dy;
+    if (Math.abs(wheelAcc) < 6) return;
+
+    if (busy || (now - lastStep < 800 && wheelLockDir === dir)) {
+      wheelAcc = 0;
+      return;
+    }
+
+    wheelAcc = 0;
     wheelLockDir = dir;
     step(dir);
   }, { passive: false });
@@ -789,8 +892,7 @@ input,select{color-scheme:dark}
   const start1 = () => build(0);
   if (v1.readyState >= 3) start1();
   else {
-    v1.addEventListener('canplaythrough', start1, { once: true });
-    setTimeout(start1, 1200);
+    requestAnimationFrame(() => build(0));
   }
 
   // ═══════════════════════════════════════════════════════════════
