@@ -860,7 +860,7 @@
             connected: false
         };
 
-        const ORIGIN_COORDS = [20.2520, 85.7780];
+        let ORIGIN_COORDS = [20.2520, 85.7780];
 
         let map, originMarker, recipientMarkers = [], routePolyline = null;
 
@@ -914,6 +914,12 @@
                 const inst = await window.InstitutionalAPI.getInstitute(session.institute_id);
                 if (!inst) return;
                 state.institute = inst;
+                const loc = inst.location;
+                if (map && loc && loc.lat && loc.lng
+                    && map.distance([loc.lat, loc.lng], ORIGIN_COORDS) < 50000) {
+                    ORIGIN_COORDS = [loc.lat, loc.lng];
+                    originMarker.setLatLng(ORIGIN_COORDS);
+                }
                 hubPill.textContent = 'HUB: ' + (inst.name || '').toUpperCase();
 
                 originLine.textContent = '📍 Origin: ' + (inst.mess_name || 'Campus Mess') + ' · ' + (inst.city || '');
@@ -1026,22 +1032,48 @@
             });
         }
 
-        function updateRoute() {
-            if (!map || !state.selectedNgo) return;
+        let routeSeq = 0;
+        const routeCache = {};
+        function toLL(c) { return Array.isArray(c) ? [c[0], c[1]] : [c.lat, c.lng]; }
+
+        function drawLine(points, dashed) {
             if (routePolyline) map.removeLayer(routePolyline);
-
-            const latlngs = [ORIGIN_COORDS, state.selectedNgo.coords];
-            routePolyline = L.polyline(latlngs, {
-                color: '#ff724c',
-                weight: 4,
-                opacity: 0.85,
-                dashArray: '8, 8'
+            routePolyline = L.polyline(points, {
+                color: '#ff724c', weight: 4, opacity: 0.85, dashArray: dashed ? '8, 8' : null
             }).addTo(map);
-
             map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
+        }
 
-            routeDistPill.textContent = 'Distance: ' + state.selectedNgo.distanceKm + ' km';
-            routeEtaPill.textContent = 'Transit: ~' + state.selectedNgo.baseEtaMin + ' mins';
+        async function updateRoute() {
+            if (!map || !state.selectedNgo) return;
+            const ngo = state.selectedNgo, seq = ++routeSeq;
+            const a = ORIGIN_COORDS, b = toLL(ngo.coords);
+            const key = a.join() + '|' + b.join();
+            routeDistPill.textContent = 'Distance: ' + ngo.distanceKm + ' km';
+            routeEtaPill.textContent = 'Transit: ~' + ngo.baseEtaMin + ' mins';
+            let road = routeCache[key];
+            if (!road) {
+                drawLine([a, b], true);   // straight line at once, road route replaces it
+                try {
+                    const url = 'https://router.project-osrm.org/route/v1/driving/'
+                        + a[1] + ',' + a[0] + ';' + b[1] + ',' + b[0]
+                        + '?overview=full&geometries=geojson';
+                    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+                    const r = (await res.json()).routes[0];
+                    road = routeCache[key] = {
+                        points: r.geometry.coordinates.map(function (p) { return [p[1], p[0]]; }),
+                        km: (r.distance / 1000).toFixed(1),
+                        min: Math.round(r.duration / 60)
+                    };
+                } catch (e) {
+                    console.warn('Road route unavailable, keeping straight line', e);
+                    return;
+                }
+                if (seq !== routeSeq) return;   // another NGO was picked meanwhile
+            }
+            drawLine(road.points, false);
+            routeDistPill.textContent = 'Road: ' + road.km + ' km';
+            routeEtaPill.textContent = 'Drive: ~' + road.min + ' mins';
         }
 
         // ═══════════════════════════════════════════════════════════════
